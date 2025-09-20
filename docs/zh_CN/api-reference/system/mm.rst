@@ -67,7 +67,7 @@ ESP-IDF 还提供了一个存储器同步驱动程序来处理潜在的不同步
 
 虚拟存储池由一个或多个虚拟存储区域组成，如下图所示：
 
-.. image:: /../_static/diagrams/mmu/mem_pool.png
+.. image:: /../_static/diagrams/mmu/json_pool.png
     :scale: 80 %
     :align: center
 

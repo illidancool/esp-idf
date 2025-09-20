@@ -445,7 +445,7 @@ static esp_err_t read_header(esp_https_ota_t *handle)
 
 esp_err_t esp_https_ota_get_img_desc(esp_https_ota_handle_t https_ota_handle, esp_app_desc_t *new_app_info)
 {
-    esp_https_ota_dispatch_event(ESP_HTTPS_OTA_GET_IMG_DESC, NULL, 0);
+    esp_https_ota_dispatch_event(ESP_HTTPS_OTA_GET_IMG_DESC, NULL, 0);// 用于分发 OTA 事件。它将事件发布到事件循环系统中，以便其他任务或模块可以接收和处理这些事件。该函数的主要作用是通知系统中其他部分 OTA 过程的不同阶段，例如开始、连接、获取镜像描述、写入闪存等
 
 #if CONFIG_ESP_HTTPS_OTA_DECRYPT_CB
     // This API is not supported in case firmware image is encrypted in nature.

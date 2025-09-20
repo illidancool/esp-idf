@@ -255,7 +255,7 @@ static BOOLEAN cmac_generate_subkey(BT_OCTET16 key)
     SMP_TRACE_EVENT (" cmac_generate_subkey");
 
     if (SMP_Encrypt(key, BT_OCTET16_LEN, z, BT_OCTET16_LEN, &output)) {
-        cmac_subkey_cont(&output);;
+        cmac_subkey_cont(&output);
     } else {
         ret = FALSE;
     }

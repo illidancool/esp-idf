@@ -858,7 +858,7 @@ int wpa_drv_send_action(struct wpa_supplicant *wpa_s,
                         int no_cck)
 {
     int ret = 0;
-    wifi_mgmt_frm_req_t *req = os_zalloc(sizeof(*req) + data_len);;
+    wifi_mgmt_frm_req_t *req = os_zalloc(sizeof(*req) + data_len);
     if (!req) {
         return -1;
     }

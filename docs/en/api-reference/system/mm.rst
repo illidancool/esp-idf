@@ -67,7 +67,7 @@ Terminology
 
 The virtual memory pool is made up with one or multiple virtual memory regions, see below figure:
 
-.. image:: /../_static/diagrams/mmu/mem_pool.png
+.. image:: /../_static/diagrams/mmu/json_pool.png
     :scale: 80 %
     :align: center
 

@@ -1,0 +1,40 @@
+#set(include_dirs core core/sysdep core/utils ${idf_path}/components/freertos/FreeRTOS-Kernel/include)
+# 获取 ESP-IDF 框架的根目录
+set(IDF_PATH $ENV{IDF_PATH})
+# 将反斜杠替换为正斜杠
+string(REPLACE "\\" "/" IDF_PATH ${IDF_PATH})
+
+set(include_dirs
+        core
+        core/sysdep
+        core/utils
+#        components/data-model
+#        R:/SoftDevelop/Espressif/frameworks/esp-idf-v5.3/components/freertos/FreeRTOS-Kernel/include
+#        ${IDF_PATH}/components/LinkSDK/external/mbedtls/include
+        ${IDF_PATH}/components/freertos/FreeRTOS-Kernel/include
+        ${IDF_PATH}/components/mbedtls/mbedtls/include
+        ${IDF_PATH}/components/LinkSDK/components/dynreg-mqtt
+        )
+file(GLOB c_sdk_srcs
+    "core/*.c"
+    "core/utils/*.c"
+    "core/sysdep/*.c"
+#    "demos/*.c"
+#    "demos/data_model_basic_demo.c"
+    "portfiles/aiot_port/*.c"
+    "external/*.c"
+#    "external/mbedtls/library/*.c"
+    "components/dynreg/*.c"
+    "components/dynreg-mqtt/*.c"
+    "components/mbedtls/mbedtls/library/*.c"
+#    "components/data-model/*.c"
+        )
+
+idf_component_register(SRCS ${c_sdk_srcs}
+                       INCLUDE_DIRS "${include_dirs}"
+                       REQUIRES mbedtls pthread)
+#idf_component_register(SRCS ${c_sdk_srcs}
+#        INCLUDE_DIRS "${include_dirs}"
+#        REQUIRES  pthread)
+# 打印 ESP-IDF 框架的根目录
+message(STATUS "ESP-IDF path: ${IDF_PATH}")

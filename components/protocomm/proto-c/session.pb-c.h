@@ -67,15 +67,15 @@ struct  SessionData
   SessionData__ProtoCase proto_case;
   union {
     /*
-     *!< Payload data in case of security 0 
+     *!< Payload data in case of security 0
      */
     Sec0Payload *sec0;
     /*
-     *!< Payload data in case of security 1 
+     *!< Payload data in case of security 1
      */
     Sec1Payload *sec1;
     /*
-     *!< Payload data in case of security 2 
+     *!< Payload data in case of security 2
      */
     Sec2Payload *sec2;
   };

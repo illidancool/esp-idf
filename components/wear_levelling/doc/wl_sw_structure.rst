@@ -8,7 +8,7 @@ The component requires the storage media access driver as its parameter, in orde
 The WLC Versioning and Compatibility
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 The WLC accepts data formats from older version. Latest version of the WLC will update data format from older versions to the current one.
-Current implementation of WLC has version 2. The data format from current version incompatible with data format from previous versions, and could not be 
+Current implementation of WLC has version 2. The data format from current version incompatible with data format from previous versions, and could not be
 used with previous versions.
 
 The WLC Files
@@ -58,7 +58,7 @@ The WLC divides the memory given by wl_partition_start_addr and wl_partition_siz
  
 The Configuration - a region used to store the WLC configuration information. User can use this information to restore the WL partition from a memory dump.
 The States - a region to store internal WLC status information. The States region contains two copies of the WLC status record - this is to help safely recover last-known WLC status in case of power outage.
-The Data - a region where the user data is stored. 
+The Data - a region where the user data is stored.
 
 Main Idea
 ^^^^^^^^^

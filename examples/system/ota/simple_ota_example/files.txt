@@ -1,0 +1,30 @@
+卷 本地磁盘 的文件夹 PATH 列表
+卷序列号为 1095-0559
+R:.
+│  1.txt
+│  CMakeLists.txt
+│  files.txt
+│  output.txt
+│  pytest_simple_ota.py
+│  README.md
+│  sdkconfig.ci
+│  sdkconfig.ci.flash_enc_wifi
+│  sdkconfig.ci.on_update_no_sb_ecdsa
+│  sdkconfig.ci.on_update_no_sb_rsa
+│  sdkconfig.ci.spiram
+│  sdkconfig.ci.tls1_3
+│  sdkconfig.defaults
+│  
+├─main
+│      CMakeLists.txt
+│      idf_component.yml
+│      Kconfig.projbuild
+│      simple_ota_example.c
+│      
+├─server_certs
+│      ca_cert.pem
+│      
+└─test
+        secure_boot_signing_key.pem
+        secure_boot_signing_key_ecdsa.pem
+        

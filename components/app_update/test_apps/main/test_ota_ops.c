@@ -84,7 +84,7 @@ TEST_CASE("esp_ota_get_next_update_partition logic", "[ota]")
     TEST_ASSERT_EQUAL_PTR(ota_1, p);
     /* OTA slot 1 updates OTA slot 0 */
     p = esp_ota_get_next_update_partition(ota_1);
-    TEST_ASSERT_EQUAL_HEX8(ESP_PARTITION_SUBTYPE_APP_OTA_0, p->subtype);;
+    TEST_ASSERT_EQUAL_HEX8(ESP_PARTITION_SUBTYPE_APP_OTA_0, p->subtype);
     TEST_ASSERT_EQUAL_PTR(ota_0, p);
 }
 

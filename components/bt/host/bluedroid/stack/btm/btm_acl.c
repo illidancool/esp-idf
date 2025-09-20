@@ -2128,7 +2128,7 @@ tBTM_STATUS BTM_SetAclPktTypes(BD_ADDR remote_bda, UINT16 pkt_types, tBTM_CMPL_C
     if (btm_cb.devcb.p_set_acl_pkt_types_cmpl_cb) {
         result.status = HCI_ERR_REPEATED_ATTEMPTS;
         (*p_cb)(&result);
-        return (BTM_BUSY);;
+        return (BTM_BUSY);
     }
 
     p = btm_bda_to_acl(remote_bda, BT_TRANSPORT_BR_EDR);

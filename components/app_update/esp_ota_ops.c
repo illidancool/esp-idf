@@ -574,6 +574,7 @@ const esp_partition_t* esp_ota_get_running_partition(void)
 
 const esp_partition_t* esp_ota_get_next_update_partition(const esp_partition_t *start_from)
 {
+    printf("esp_ota_get_next_update_partition begin !!! \n"); //#j调试代码
     const esp_partition_t *default_ota = NULL;
     bool next_is_result = false;
     if (start_from == NULL) {
@@ -615,7 +616,7 @@ const esp_partition_t* esp_ota_get_next_update_partition(const esp_partition_t *
             return p;
         }
     }
-
+    printf("esp_ota_get_next_update_partition finish !!! \n"); //#j调试代码
     return default_ota;
 
 }

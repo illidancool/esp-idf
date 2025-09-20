@@ -30,15 +30,15 @@ extern "C" {
 #define BT_BD_ADDR_HEX(addr)   addr[0], addr[1], addr[2], addr[3], addr[4], addr[5]
 
 #define GATT_UUID_CHAR_CLIENT_CONFIG    0x2902      /*  Client Characteristic Configuration */
-//define the blufi serivce uuid
+//define the myblufi serivce uuid
 #define BLUFI_SERVICE_UUID  0xFFFF
-//define the blufi Char uuid (PHONE to ESP32)
+//define the myblufi Char uuid (PHONE to ESP32)
 #define BLUFI_CHAR_P2E_UUID 0xFF01
-//define the blufi Char uuid (ESP32 to PHONE)
+//define the myblufi Char uuid (ESP32 to PHONE)
 #define BLUFI_CHAR_E2P_UUID 0xFF02
-//define the blufi Descriptor uuid (ESP32 to PHONE)
+//define the myblufi Descriptor uuid (ESP32 to PHONE)
 #define BLUFI_DESCR_E2P_UUID GATT_UUID_CHAR_CLIENT_CONFIG
-//define the blufi APP ID
+//define the myblufi APP ID
 #define BLUFI_APP_UUID      0xFFFF
 
 #define BLUFI_HDL_NUM   6

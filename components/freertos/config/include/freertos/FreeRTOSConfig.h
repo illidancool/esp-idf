@@ -296,3 +296,11 @@
  * Please use the Kconfig option CONFIG_FREERTOS_NUMBER_OF_CORES instead.
  */
 #define portNUM_PROCESSORS    configNUMBER_OF_CORES
+
+
+/* ------------------------------------------------ User Additions --------------------------------------------------
+ * - Any other macros required by the rest of User code（用户代码中其他部分所需的其他任何宏）
+ * ------------------------------------------------------------------------------------------------------------------ */
+
+//#define configUSE_TRACE_FACILITY           1 //#j添加
+//#define configUSE_STATS_FORMATTING_FUNCTIONS 1 //#j添加

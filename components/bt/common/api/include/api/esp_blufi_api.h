@@ -102,7 +102,8 @@ typedef struct {
     bool softap_max_conn_num_set;   /*!< is max connection number of softap interface set */
     uint8_t softap_channel;         /*!< channel of softap interface */
     bool softap_channel_set;        /*!< is channel of softap interface set */
-    uint8_t sta_max_conn_retry;     /*!< max retry of sta establish connection */
+    uint16_t sta_max_conn_retry;     /*!< max retry of sta establish connection *///#j 2024.12.30 修改最大重试次数，从255调整为65535
+//    uint8_t sta_max_conn_retry;     /*!< max retry of sta establish connection */
     bool sta_max_conn_retry_set;    /*!< is max retry of sta establish connection set */
     uint8_t sta_conn_end_reason;    /*!< reason of sta connection end */
     bool sta_conn_end_reason_set;   /*!< is reason of sta connection end set */
@@ -313,7 +314,7 @@ typedef void (*esp_blufi_negotiate_data_handler_t)(uint8_t *data, int len, uint8
 
 /**
  * @brief BLUFI  encrypt the data after negotiate a share key
- * @param iv8  : initial vector(8bit), normally, blufi core will input packet sequence number
+ * @param iv8  : initial vector(8bit), normally, myblufi core will input packet sequence number
  * @param crypt_data : plain text and encrypted data, the encrypt function must support autochthonous encrypt
  * @param crypt_len  : length of plain text
  * @return  Nonnegative number is encrypted length, if error, return negative number;
@@ -322,7 +323,7 @@ typedef int (* esp_blufi_encrypt_func_t)(uint8_t iv8, uint8_t *crypt_data, int c
 
 /**
  * @brief BLUFI  decrypt the data after negotiate a share key
- * @param iv8  : initial vector(8bit), normally, blufi core will input packet sequence number
+ * @param iv8  : initial vector(8bit), normally, myblufi core will input packet sequence number
  * @param crypt_data : encrypted data and plain text, the encrypt function must support autochthonous decrypt
  * @param crypt_len  : length of encrypted text
  * @return  Nonnegative number is decrypted length, if error, return negative number;
@@ -331,7 +332,7 @@ typedef int (* esp_blufi_decrypt_func_t)(uint8_t iv8, uint8_t *crypt_data, int c
 
 /**
  * @brief BLUFI  checksum
- * @param iv8  : initial vector(8bit), normally, blufi core will input packet sequence number
+ * @param iv8  : initial vector(8bit), normally, myblufi core will input packet sequence number
  * @param data : data need to checksum
  * @param len  : length of data
  */
@@ -350,7 +351,7 @@ typedef struct {
 
 /**
  *
- * @brief           This function is called to receive blufi callback event
+ * @brief           This function is called to receive myblufi callback event
  *
  * @param[in]       callbacks: callback functions
  *
@@ -412,7 +413,7 @@ uint16_t esp_blufi_get_version(void);
 
 /**
  *
- * @brief           This function is called to send blufi error information
+ * @brief           This function is called to send myblufi error information
  * @param state :  error state
  *
  * @return          ESP_OK - success, other - failed

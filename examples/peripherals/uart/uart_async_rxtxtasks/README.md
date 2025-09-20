@@ -21,7 +21,7 @@ USB cable to connect the development board to a computer, and a simple one-wire 
 
 ### Setup the Hardware
 
-The `RXD_PIN` and `TXD_PIN` which are configurable in the code (by default `GPIO4` and `GPIO5`) need to be shorted in
+The `U0RXD_PIN` and `U0TXD_PIN` which are configurable in the code (by default `GPIO4` and `GPIO5`) need to be shorted in
 order to receive back the same data which were sent out.
 
 ### Configure the project
@@ -55,4 +55,4 @@ I (4261) RX_TASK: 0x3ffb821c   48 65 6c 6c 6f 20 77 6f  72 6c 64                
 
 ## Troubleshooting
 
-If you do not see any output from `RX_TASK` then check if you have the `RXD_PIN` and `TXD_PIN` pins shorted on the board.
+If you do not see any output from `RX_TASK` then check if you have the `U0RXD_PIN` and `U0TXD_PIN` pins shorted on the board.

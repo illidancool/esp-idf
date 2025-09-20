@@ -197,7 +197,7 @@ void btc_blufi_send_encap(uint8_t type, uint8_t *data, int total_data_len)
     int ret;
 
     if (blufi_env.is_connected == false) {
-        BTC_TRACE_ERROR("blufi connection has been disconnected \n");
+        BTC_TRACE_ERROR("myblufi connection has been disconnected \n");
         return;
     }
 

@@ -466,7 +466,7 @@ void BTA_HhParseBootRpt(tBTA_HH_BOOT_RPT *p_data, UINT8 *p_report,
             break;
 
         default:
-            APPL_TRACE_DEBUG("Unknown boot report: %d", p_report[0]);;
+            APPL_TRACE_DEBUG("Unknown boot report: %d", p_report[0]);
             break;
         }
     }

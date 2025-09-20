@@ -59,6 +59,7 @@ void esp_restart(void)
     // Disable scheduler on this core.
     vTaskSuspendAll();
 #endif // #if ( ( CONFIG_FREERTOS_SMP ) && ( !CONFIG_FREERTOS_UNICORE ) )
-
+    printf("jy esp_system.c line 62 : Restarting...\n");
     esp_restart_noos();
+
 }

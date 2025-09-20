@@ -351,7 +351,7 @@ static void example_event_callback(esp_blufi_cb_event_t event, esp_blufi_cb_para
         break;
     }
     case ESP_BLUFI_EVENT_RECV_SLAVE_DISCONNECT_BLE:
-        BLUFI_INFO("blufi close a gatt connection");
+        BLUFI_INFO("myblufi close a gatt connection");
         esp_blufi_disconnect();
         break;
     case ESP_BLUFI_EVENT_DEAUTHENTICATE_STA:

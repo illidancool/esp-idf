@@ -95,7 +95,7 @@ esp_err_t esp_blufi_host_and_cb_init(esp_blufi_callbacks_t *example_callbacks)
 
     ret = esp_blufi_register_callbacks(example_callbacks);
     if(ret){
-        BLUFI_ERROR("%s blufi register failed, error code = %x\n", __func__, ret);
+        BLUFI_ERROR("%s myblufi register failed, error code = %x\n", __func__, ret);
         return ret;
     }
 

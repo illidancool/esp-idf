@@ -659,7 +659,7 @@ esp_err_t esp_timer_dump(FILE* stream)
         }
 #if WITH_PROFILING
         LIST_FOREACH(it, &s_inactive_timers[dispatch_method], list_entry) {
-            ++timer_count;
+            ++g_timer_count;
         }
 #endif
         timer_list_unlock(dispatch_method);

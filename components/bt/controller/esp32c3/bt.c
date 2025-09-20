@@ -1396,6 +1396,8 @@ esp_err_t esp_bt_controller_init(esp_bt_controller_config_t *cfg)
         goto error;
     }
 
+    /* 软件共存功能。这个配置选项允许 Wi-Fi 和蓝牙在同一设备上共存，并通过软件协调它们的操作，
+      * 以减少相互干扰。启用此选项后，系统会使用软件机制来管理和优化 Wi-Fi 和蓝牙之间的资源分配和通信。*/
 #if CONFIG_SW_COEXIST_ENABLE
     coex_init();
 #endif

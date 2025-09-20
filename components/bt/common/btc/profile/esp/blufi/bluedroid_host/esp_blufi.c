@@ -4,9 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+#include <esp_gap_ble_api.h>
 #include "osi/allocator.h"
 #include "btc/btc_task.h"
 #include "btc/btc_manage.h"
@@ -87,7 +89,7 @@ static void blufi_profile_cb(tBTA_GATTS_EVT event,  tBTA_GATTS *p_data);
 void blufi_create_service(void)
 {
     if (!blufi_env.enabled) {
-        BTC_TRACE_ERROR("blufi service added error.");
+        BTC_TRACE_ERROR("myblufi service added error.");
         return;
     }
 
@@ -106,7 +108,7 @@ uint8_t esp_blufi_init(void)
 static void blufi_profile_cb(tBTA_GATTS_EVT event, tBTA_GATTS *p_data)
 {
     tBTA_GATTS_RSP rsp;
-    BLUFI_TRACE_DEBUG("blufi profile cb event = %x\n", event);
+    BLUFI_TRACE_DEBUG("myblufi profile cb event = %x\n", event);
 
     switch (event) {
     case BTA_GATTS_REG_EVT:
@@ -120,7 +122,7 @@ static void blufi_profile_cb(tBTA_GATTS_EVT event, tBTA_GATTS *p_data)
         blufi_env.gatt_if = p_data->reg_oper.server_if;
         blufi_env.enabled = true;
 
-        //create the blufi service to the service data base.
+        //create the myblufi service to the service data base.
         if (p_data->reg_oper.uuid.uu.uuid16 == BLUFI_APP_UUID) {
             BLUFI_TRACE_DEBUG("%s %d\n", __func__, __LINE__);
             blufi_create_service();
@@ -241,7 +243,7 @@ static void blufi_profile_cb(tBTA_GATTS_EVT event, tBTA_GATTS *p_data)
     case BTA_GATTS_CREATE_EVT:
         blufi_env.handle_srvc = p_data->create.service_id;
 
-        //add the first blufi characteristic --> write characteristic
+        //add the first myblufi characteristic --> write characteristic
         BTA_GATTS_AddCharacteristic(blufi_env.handle_srvc, &blufi_char_uuid_p2e,
                                     (GATT_PERM_WRITE),
                                     (GATT_CHAR_PROP_BIT_WRITE),
@@ -275,7 +277,7 @@ static void blufi_profile_cb(tBTA_GATTS_EVT event, tBTA_GATTS *p_data)
         btc_msg_t msg;
 
         blufi_env.handle_descr_e2p = p_data->add_result.attr_id;
-        //start the blufi service after created
+        //start the myblufi service after created
         BTA_GATTS_StartService(blufi_env.handle_srvc, BTA_GATT_TRANSPORT_LE);
 
         msg.sig = BTC_SIG_API_CB;
@@ -393,7 +395,7 @@ retry:
                                hdr->data_len + sizeof(struct blufi_hdr) + 2 :
                                hdr->data_len + sizeof(struct blufi_hdr)));
     } else {
-        BTC_TRACE_WARNING("%s wait to send blufi custom data\n", __func__);
+        BTC_TRACE_WARNING("%s wait to send myblufi custom data\n", __func__);
         vTaskDelay(pdMS_TO_TICKS(10));
         goto retry;
     }
@@ -414,6 +416,7 @@ esp_err_t esp_blufi_close(esp_gatt_if_t gatts_if, uint16_t conn_id)
 
 void  esp_blufi_disconnect()
 {
+    printf("bluedroid : esp_blufi_disconnect\n");
     int rc;
     rc = esp_blufi_close(server_if, conn_id);
     assert (rc == 0);

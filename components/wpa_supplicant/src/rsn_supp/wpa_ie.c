@@ -255,7 +255,7 @@ static int wpa_gen_wpa_ie_rsn(u8 *rsn_ie, size_t rsn_ie_len,
 
         /* Management Group Cipher Suite */
         RSN_SELECTOR_PUT(pos, wpa_cipher_to_suite(WPA_PROTO_RSN,
-                                                  mgmt_group_cipher));;
+                                                  mgmt_group_cipher));
         pos += RSN_SELECTOR_LEN;
     }
 #endif /* CONFIG_IEEE80211W */

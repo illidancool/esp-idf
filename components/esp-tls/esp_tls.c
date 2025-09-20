@@ -513,7 +513,7 @@ static int esp_tls_low_level_conn(const char *hostname, int hostlen, int port, c
         return esp_tls_handshake(tls, cfg);
         break;
     case ESP_TLS_FAIL:
-        ESP_LOGE(TAG, "failed to open a new connection");;
+        ESP_LOGE(TAG, "failed to open a new connection");
         break;
     default:
         ESP_LOGE(TAG, "invalid esp-tls state");

@@ -34,7 +34,7 @@
 static const char *TAG = "secure_boot_v1";
 /**
  *  @function :     secure_boot_generate
- *  @description:   generate boot digest (aka "abstract") & iv
+ *  @details:   generate boot digest (aka "abstract") & iv
  *
  *  @inputs:        image_len - length of image to calculate digest for
  */

@@ -636,7 +636,7 @@ static int ws_poll_read(esp_transport_handle_t t, int timeout_ms)
 static int ws_poll_write(esp_transport_handle_t t, int timeout_ms)
 {
     transport_ws_t *ws = esp_transport_get_context_data(t);
-    return esp_transport_poll_write(ws->parent, timeout_ms);;
+    return esp_transport_poll_write(ws->parent, timeout_ms);
 }
 
 static int ws_close(esp_transport_handle_t t)

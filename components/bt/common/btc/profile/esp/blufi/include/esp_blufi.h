@@ -64,7 +64,7 @@ esp_err_t esp_blufi_close(uint8_t gatts_if, uint16_t conn_id);
 void esp_blufi_gap_event_handler(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
 #endif
 
-/* Initialise blufi profile */
+/* Initialise myblufi profile */
 uint8_t esp_blufi_init(void);
 
 /* start advertising */
@@ -73,13 +73,13 @@ void bleprph_advertise(void);
 /* send notifications */
 void esp_blufi_send_notify(void *arg);
 
-/* Deinitialise blufi */
+/* Deinitialise myblufi */
 void esp_blufi_deinit(void);
 /* disconnect */
 void esp_blufi_disconnect(void);
 
 /* Stop advertisement */
-void esp_blufi_adv_stop(void);
+int esp_blufi_adv_stop(void);
 
 /* Start advertisement */
 void esp_blufi_adv_start(void);

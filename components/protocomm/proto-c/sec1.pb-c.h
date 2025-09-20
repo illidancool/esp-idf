@@ -103,7 +103,7 @@ typedef enum {
 } Sec1Payload__PayloadCase;
 
 /*
- * Payload structure of session data 
+ * Payload structure of session data
  */
 struct  Sec1Payload
 {
@@ -115,19 +115,19 @@ struct  Sec1Payload
   Sec1Payload__PayloadCase payload_case;
   union {
     /*
-     *!< Payload data interpreted as Cmd0 
+     *!< Payload data interpreted as Cmd0
      */
     SessionCmd0 *sc0;
     /*
-     *!< Payload data interpreted as Resp0 
+     *!< Payload data interpreted as Resp0
      */
     SessionResp0 *sr0;
     /*
-     *!< Payload data interpreted as Cmd1 
+     *!< Payload data interpreted as Cmd1
      */
     SessionCmd1 *sc1;
     /*
-     *!< Payload data interpreted as Resp1 
+     *!< Payload data interpreted as Resp1
      */
     SessionResp1 *sr1;
   };

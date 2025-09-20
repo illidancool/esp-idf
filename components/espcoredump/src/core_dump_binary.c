@@ -255,7 +255,7 @@ static esp_err_t esp_core_dump_write_binary(void)
 
             if (data_sz > 0) {
                 mem_seg.start = start;
-                mem_seg.size = esp_core_dump_get_memory_len(start, start + data_sz);;
+                mem_seg.size = esp_core_dump_get_memory_len(start, start + data_sz);
                 ESP_COREDUMP_LOG_PROCESS("Save user memory region %" PRIu32 " bytes @ %" PRIx32,
                                          mem_seg.size, mem_seg.start);
                 err = esp_core_dump_save_mem_segment(&write_data, &mem_seg);

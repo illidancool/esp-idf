@@ -25,7 +25,7 @@ size_t SPI_Flash::get_flash_size()
 
 esp_err_t SPI_Flash::erase_sector(size_t sector)
 {
-    esp_err_t result = esp_flash_erase_region(NULL, sector * SPI_FLASH_SEC_SIZE, SPI_FLASH_SEC_SIZE);;
+    esp_err_t result = esp_flash_erase_region(NULL, sector * SPI_FLASH_SEC_SIZE, SPI_FLASH_SEC_SIZE);
     if (result == ESP_OK) {
         ESP_LOGV(TAG, "erase_sector - sector=0x%08" PRIx32 ", result=0x%08x", (uint32_t) sector, result);
     } else {

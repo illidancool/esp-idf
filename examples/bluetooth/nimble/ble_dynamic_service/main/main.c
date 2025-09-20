@@ -274,7 +274,12 @@ app_main(void)
         ESP_LOGE(tag, "Failed to init nimble %d ", ret);
         return;
     }
-    /* Initialize the NimBLE host configuration. */
+    /* Initialize the NimBLE host configuration.  */
+    /*这段注释的作用是标识接下来的一段代码，该代码用于初始化 NimBLE 主机配置。
+     * 具体来说，这段代码会设置 NimBLE 主机的回调函数，
+     * 包括重置回调、同步回调、GATT 服务注册回调和存储状态回调。
+     * 这些回调函数用于处理不同的 BLE 事件和操作，
+     * 确保 NimBLE 协议栈能够正确地运行和响应各种 BLE 事件。*/
     ble_hs_cfg.reset_cb = dynamic_service_on_reset;
     ble_hs_cfg.sync_cb = dynamic_service_on_sync;
     ble_hs_cfg.gatts_register_cb = gatt_svr_register_cb;
@@ -284,6 +289,7 @@ app_main(void)
     assert(rc == 0);
 
     /* Set the default device name. */
+    /* 设置设备默认名称 */
     rc = ble_svc_gap_device_name_set("ble-dynamic-service");
     assert(rc == 0);
 

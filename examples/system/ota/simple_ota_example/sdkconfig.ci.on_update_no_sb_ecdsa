@@ -1,4 +1,4 @@
-# ECDSA is available only in ESP32
+ECDSA is available only in ESP32#
 CONFIG_IDF_TARGET="esp32"
 
 CONFIG_EXAMPLE_FIRMWARE_UPGRADE_URL="FROM_STDIN"

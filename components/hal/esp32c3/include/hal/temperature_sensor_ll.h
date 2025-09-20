@@ -107,7 +107,7 @@ static inline void temperature_sensor_ll_set_range(uint32_t range)
 /**
  * @brief Get the raw value of temperature sensor.
  *
- * @return uint32_t raw_value
+ * @return uint32_t raw_data
  */
 static inline uint32_t temperature_sensor_ll_get_raw_value(void)
 {

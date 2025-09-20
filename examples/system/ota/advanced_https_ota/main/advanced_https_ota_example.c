@@ -75,7 +75,18 @@ static void event_handler(void* arg, esp_event_base_t event_base,
         }
     }
 }
-
+/*
+ * validate_image_header 函数的作用如下：
+描述：验证新的固件镜像头部信息，以确保其版本和安全性符合要求。
+参数：esp_app_desc_t *new_app_info，表示新的固件镜像的描述信息。
+返回值：esp_err_t，表示操作结果。如果验证成功，返回 ESP_OK；否则返回相应的错误代码。
+具体步骤：
+检查 new_app_info 是否为 NULL，如果是则返回 ESP_ERR_INVALID_ARG。
+获取当前运行的固件分区及其描述信息，并记录当前运行的固件版本。
+如果未跳过版本检查，比较新固件版本和当前运行版本，如果相同则返回 ESP_FAIL。
+如果启用了反向回滚保护，检查新固件的安全版本是否小于硬件的安全版本，如果是则返回 ESP_FAIL。
+该函数确保新固件的版本和安全性符合要求，防止降级或不安全的固件被安装。
+ * */
 static esp_err_t validate_image_header(esp_app_desc_t *new_app_info)
 {
     if (new_app_info == NULL) {
@@ -111,6 +122,12 @@ static esp_err_t validate_image_header(esp_app_desc_t *new_app_info)
     return ESP_OK;
 }
 
+/*
+ * 描述：这是一个 HTTP 客户端初始化回调函数，用于在 HTTP 客户端初始化后执行自定义操作。
+参数：esp_http_client_handle_t http_client，表示 HTTP 客户端句柄。
+返回值：esp_err_t，表示操作结果，通常返回 ESP_OK ???示成功。
+在这个函数中，用户可以添加自定义的 HTTP 请求头或执行其他初始化操作。当前函数体内没有实际操作，只是返回 ESP_OK
+ */
 static esp_err_t _http_client_init_cb(esp_http_client_handle_t http_client)
 {
     esp_err_t err = ESP_OK;
@@ -119,7 +136,7 @@ static esp_err_t _http_client_init_cb(esp_http_client_handle_t http_client)
     return err;
 }
 
-void advanced_ota_example_task(void *pvParameter)
+void mod_advanced_ota_task(void *pvParameter)
 {
     ESP_LOGI(TAG, "Starting Advanced OTA example");
 
@@ -165,19 +182,24 @@ void advanced_ota_example_task(void *pvParameter)
         vTaskDelete(NULL);
     }
 
-    esp_app_desc_t app_desc;
+    esp_app_desc_t app_desc; //#j 声明一个 esp_app_desc_t 类型的变量 app_desc，用于存储固件镜像的描述信息
+
+    /*jy 调用 esp_https_ota_get_img_desc 函数，
+     从 HTTPS OTA 操作句柄 https_ota_handle 中获取固件镜像的描述信息，
+     并将其存储在 app_desc 变量中。返回值 err 用于检查操作是否成功。
+    */
     err = esp_https_ota_get_img_desc(https_ota_handle, &app_desc);
-    if (err != ESP_OK) {
+    if (err != ESP_OK) { //#j检查 esp_https_ota_get_img_desc 的返回值是否为 ESP_OK。如果不是，则表示操作失败，记录错误日志并跳转到 ota_end 标签，终止 OTA 操作。
         ESP_LOGE(TAG, "esp_https_ota_get_img_desc failed");
         goto ota_end;
     }
-    err = validate_image_header(&app_desc);
+    err = validate_image_header(&app_desc); //#j 调用 validate_image_header 函数，验证固件镜像头部信息，并将返回值存储在 err 变量中
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "image header verification failed");
-        goto ota_end;
+        goto ota_end; //#j 检查 validate_image_header 的返回值是否为 ESP_OK。如果不是，则表示镜像头部验证失败，记录错误日志并跳转到 ota_end 标签，终止 OTA 操作
     }
-
-    while (1) {
+/* 这段代码的主要目的是在执行OTA升级时，持续监控和记录已读取的镜像数据长度，直到OTA操作完成或出错。*/
+    while (1) {//#j 进入一个无限循环，调用 esp_https_ota_perform 函数执行 HTTPS OTA 操作。该函数在每次读取操作后返回，如果返回值不是 ESP_ERR_HTTPS_OTA_IN_PROGRESS，则表示OTA操作已完成或出错，跳出循环
         err = esp_https_ota_perform(https_ota_handle);
         if (err != ESP_ERR_HTTPS_OTA_IN_PROGRESS) {
             break;
@@ -185,13 +207,19 @@ void advanced_ota_example_task(void *pvParameter)
         // esp_https_ota_perform returns after every read operation which gives user the ability to
         // monitor the status of OTA upgrade by calling esp_https_ota_get_image_len_read, which gives length of image
         // data read so far.
-        ESP_LOGD(TAG, "Image bytes read: %d", esp_https_ota_get_image_len_read(https_ota_handle));
+        ESP_LOGD(TAG, "Image bytes read: %d", esp_https_ota_get_image_len_read(https_ota_handle));//#j 在每次读取操作后，调用 esp_https_ota_get_image_len_read 函数获取已读取的镜像数据长度，并记录调试日志，显示已读取的字节数
     }
 
-    if (esp_https_ota_is_complete_data_received(https_ota_handle) != true) {
+    if (esp_https_ota_is_complete_data_received(https_ota_handle) != true) {//#j 描述：检查是否已完全接收到OTA镜像数据。如果未完全接收，则记录错误日志“Complete data was not received”。
         // the OTA image was not completely received and user can customise the response to this situation.
         ESP_LOGE(TAG, "Complete data was not received.");
     } else {
+        /*
+         * 描述：如果已完全接收到OTA镜像数据，则调用 esp_https_ota_finish 函数完成OTA升级。
+            如果 esp_https_ota_finish 和 err 都返回 ESP_OK，则表示OTA升级成功，记录日志“ESP_HTTPS_OTA upgrade successful. Rebooting ...”，延迟1秒后重启设备。
+            如果 ota_finish_err 返回 ESP_ERR_OTA_VALIDATE_FAILED，则表示镜像验证失败，记录错误日志“Image validation failed, image is corrupted”。
+            记录其他错误日志“ESP_HTTPS_OTA upgrade failed 0x%x”，并删除当前任务以终止操??。
+         * */
         ota_finish_err = esp_https_ota_finish(https_ota_handle);
         if ((err == ESP_OK) && (ota_finish_err == ESP_OK)) {
             ESP_LOGI(TAG, "ESP_HTTPS_OTA upgrade successful. Rebooting ...");

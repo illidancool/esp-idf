@@ -1080,7 +1080,7 @@ namespace Matchers {
             virtual ~Equals();
 
             virtual bool match( std::string const& expr ) const {
-                return m_data.m_str == m_data.adjustString( expr );;
+                return m_data.m_str == m_data.adjustString( expr );
             }
             virtual std::string toString() const {
                 return "equals: \"" + m_data.m_str + "\"" + m_data.toStringSuffix();

@@ -1,0 +1,8 @@
+//
+// Created by illidan on 2025/6/24.
+//
+
+#ifndef CORE_SDK_ESP32C3_TEST_PRIVATE_H
+#define CORE_SDK_ESP32C3_TEST_PRIVATE_H
+
+#endif //CORE_SDK_ESP32C3_TEST_PRIVATE_H

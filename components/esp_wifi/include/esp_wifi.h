@@ -430,11 +430,11 @@ esp_err_t esp_wifi_restore(void);
   *
   * @return
   *    - ESP_OK: succeed
-  *    - ESP_ERR_WIFI_NOT_INIT: WiFi is not initialized by esp_wifi_init
-  *    - ESP_ERR_WIFI_NOT_STARTED: WiFi is not started by esp_wifi_start
-  *    - ESP_ERR_WIFI_MODE: WiFi mode error
-  *    - ESP_ERR_WIFI_CONN: WiFi internal error, station or soft-AP control block wrong
-  *    - ESP_ERR_WIFI_SSID: SSID of AP which station connects is invalid
+  *    - ESP_ERR_WIFI_NOT_INIT: WiFi is not initialized by esp_wifi_init  ：WiFi 未通过 esp_wifi_init 初始化
+  *    - ESP_ERR_WIFI_NOT_STARTED: WiFi is not started by esp_wifi_start  ：WiFi 未通过 esp_wifi_start 启动
+  *    - ESP_ERR_WIFI_MODE: WiFi mode error  ：WiFi 模式错误
+  *    - ESP_ERR_WIFI_CONN: WiFi internal error, station or soft-AP control block wrong  ：WiFi 内部错误，station 或 soft-AP 控制块错误
+  *    - ESP_ERR_WIFI_SSID: SSID of AP which station connects is invalid ：station 连接的 AP 的 SSID 无效
   */
 esp_err_t esp_wifi_connect(void);
 

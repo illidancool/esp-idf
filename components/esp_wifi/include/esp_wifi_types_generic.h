@@ -773,7 +773,7 @@ typedef enum {
     WIFI_PHY_RATE_MAX,
 } wifi_phy_rate_t;
 
-/** WiFi event declarations */
+/** WiFi event declarations  WiFi 事件声明*/
 typedef enum {
     WIFI_EVENT_WIFI_READY = 0,           /**< WiFi ready */
     WIFI_EVENT_SCAN_DONE,                /**< Finished scanning AP */

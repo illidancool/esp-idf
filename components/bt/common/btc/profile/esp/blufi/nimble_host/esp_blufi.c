@@ -189,6 +189,7 @@ static int gatt_svr_access_cb(uint16_t conn_handle, uint16_t attr_handle,
 
 static void init_gatt_values(void)
 {
+    printf("nimble : init_gatt_values\n");//#j调试代码
     int i = 0;
     const struct ble_gatt_svc_def *svc;
     const struct ble_gatt_chr_def *chr;
@@ -218,6 +219,7 @@ static void init_gatt_values(void)
 
 int esp_blufi_gatt_svr_init(void)
 {
+    printf("nimble : esp_blufi_gatt_svr_init\n");//#j调试代码
     int rc;
     ble_svc_gap_init();
     ble_svc_gatt_init();
@@ -239,9 +241,11 @@ int esp_blufi_gatt_svr_init(void)
 static int
 esp_blufi_gap_event(struct ble_gap_event *event, void *arg)
 {
+    printf("jy components/bt/common/btc/profile/esp/blufi/nimble_host/esp_blufi.c line 244 :  "
+           "esp_blufi_gap_event!!!  \r\n");//#j调试代码
     struct ble_gap_conn_desc desc;
     int rc;
-
+    printf("event->type = %d \r\n", event->type);//#j调试代码
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
         /* A new connection was established or a connection attempt failed. */
@@ -333,8 +337,9 @@ esp_blufi_gap_event(struct ble_gap_event *event, void *arg)
 
 void esp_blufi_adv_start(void)
 {
+    printf("jy components/bt/common/btc/profile/esp/blufi/nimble_host/esp_blufi.c line 340  : "
+           "esp_blufi_adv_start!!! \n");//#j调试代码
     int rc;
-
     rc = ble_hs_util_ensure_addr(0);
     assert(rc == 0);
 
@@ -408,6 +413,8 @@ void esp_blufi_adv_start(void)
 
 uint8_t esp_blufi_init(void)
 {
+    printf("jy components/bt/common/btc/profile/esp/blufi/nimble_host/esp_blufi.c line 416 : esp_blufi_init !!! \r\n");
+    //#j调试代码
     blufi_env.enabled = true;
     esp_blufi_cb_param_t param;
     param.init_finish.state = ESP_BLUFI_INIT_OK;
@@ -417,6 +424,8 @@ uint8_t esp_blufi_init(void)
 
 void esp_blufi_deinit(void)
 {
+    printf("jy components/bt/common/btc/profile/esp/blufi/nimble_host/esp_blufi.c line 426 : esp_blufi_deinit !!! "
+           "\r\n");//#j调试代码
     blufi_env.enabled = false;
     btc_msg_t msg;
     esp_blufi_cb_param_t param;
@@ -428,6 +437,9 @@ void esp_blufi_deinit(void)
 
 void esp_blufi_send_notify(void *arg)
 {
+    printf("jy components/bt/common/btc/profile/esp/blufi/nimble_host/esp_blufi.c line 439 : esp_blufi_send_notify "
+           "!!! \r\n"); //#j调试代码
+    //#j调试代码
     struct pkt_info *pkts = (struct pkt_info *) arg;
     struct os_mbuf *om;
     om = ble_hs_mbuf_from_flat(pkts->pkt, pkts->pkt_len);
@@ -444,10 +456,31 @@ void esp_blufi_send_notify(void *arg)
 
 void esp_blufi_disconnect(void)
 {
+    printf("jy components/bt/common/btc/profile/esp/blufi/nimble_host/esp_blufi.c line  458 : esp_blufi_disconnect"
+           "(void) !!! \r\n");//#j调试代码
+    /*ble_gap_terminate 函数的作用是终止指定连接句柄 (conn_handle) 的蓝牙连接。
+     * 该函数会发送一个断开连接的命令给蓝牙控制器，
+     * 并使用指定的 HCI 原因码 (hci_reason) 作为断开连接的原因*/
     ble_gap_terminate(blufi_env.conn_id, BLE_ERR_REM_USER_CONN_TERM);
 }
 
-void esp_blufi_adv_stop(void) {}
+/**
+ * @brief 停止广播
+ * @return  0: 成功
+ * esp-idf-v5.3框架原始代码中，此函数没有任何实现代码
+ */
+int esp_blufi_adv_stop(void) {
+    printf("jy components/bt/common/btc/profile/esp/blufi/nimble_host/esp_blufi.c  line 461 :  esp_blufi_adv_stop"
+           "(void) !!! \r\n");//#j调试代码
+    int rc = ble_gap_adv_stop();
+    if (rc != 0) {
+        ESP_LOGE(TAG, "Failed to stop advertisement; rc=%d", rc);
+        return rc;
+    } else {
+        ESP_LOGI(TAG, "Advertisement stopped successfully");
+        return ESP_OK;
+    }
+}
 
 void esp_blufi_send_encap(void *arg)
 {
