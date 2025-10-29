@@ -409,8 +409,7 @@ utils_err_t reset_dynamic(EventGroupHandle_t event_group);
 /* ---------- 1.1 以下为 单通信模组 API 相关函数 ----------  */
 /**
  * @brief #API 单通信模组 DP上报处理函数
- * @param[in] dm_dp_value 运行时数据点数值表指针
- * @param[in] count 运行时数据点数值表中元素数量
+ * @param[in] dp_data_set 数据点数据集指针
  * @param[in] handle DM句柄
  * @return 成功返回SUCCESS，失败返回ERROR
  */
@@ -422,6 +421,23 @@ uint8_t mod_dp_send_common_handle(dp_data_set_t *dp_data_set, void *handle);
  * @return 0:失败 1:成功
  */
 uint8_t  mod_blufi_wifi_reset_handle(void);
+
+/**
+ * @brief  根据运行时数据点单元表更新数据点数值
+ * @param[in] dp_data_set 运行时数据点单元表指针
+ * @return Null
+ * @note   通过查找运行时数据点单元表，更新与 dp_data_set 中 dpid 对应的数据点单元信息。
+ */
+void mod_update_dp_entry_by_dds(dp_data_set_t *dp_data_set);
+
+/**
+ * @brief  获取运行时数据点单元表中指定 DPID 的数据点单元
+ * @param[in] {dpid} 数据点 ID，用于唯一标识一个数据点
+ * @return 返回对应的运行时数据点单元（副本）
+ * @note   通过查找运行时数据点单元表，获取与 dpid 对应的数据点单元信息并返回。
+ *         如果未找到对应的 dpid，返回一个空的默认数据点单元。
+ */
+dp_entry_t mod_get_dp_entry_by_dpid(uint8_t dpid);
 
 /* ---------- 1.1 以上为 单通信模组 API 相关函数 ----------  */
 /* ---------- 1.2 以下为 MCU/SOC+通信模组 API 相关函数 ----------  */

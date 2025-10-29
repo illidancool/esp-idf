@@ -156,6 +156,7 @@ static void osi_thread_run(void *arg)
         osi_sem_take(&thread->work_sem, OSI_SEM_MAX_TIMEOUT);
 
         if (thread->stop) {
+//            printf("Thread detected stop signal, exiting.\n");//#j 调试代码
             break;
         }
 
@@ -186,20 +187,26 @@ static int osi_thread_join(osi_thread_t *thread, uint32_t wait_ms)
 static void osi_thread_stop(osi_thread_t *thread)
 {
     int ret;
-
+//    printf("(189): c1.1 osi_thread_stop begin.\n"); //#j 调试代码
     assert(thread != NULL);
 
     //stop the thread
     thread->stop = true;
+//    printf("(194): c1.2 osi_sem_give begin.\n"); //#j 调试代码
     osi_sem_give(&thread->work_sem);
-
+//    printf("(196): c1.2 osi_sem_give end.\n"); //#j 调试代码
     //join
+//    printf("(198): c1.3 osi_thread_join begin.\n"); //#j 调试代码
     ret = osi_thread_join(thread, 1000); //wait 1000ms
+//    printf("(200): c1.3 osi_thread_join end.\n"); //#j 调试代码
 
     //if join failed, delete the task here
     if (ret != 0 && thread->thread_handle) {
+//        printf("(204): c1.4 vTaskDelete  thread_handle begin.\n"); //#j 调试代码
         vTaskDelete(thread->thread_handle);
+//        printf("(206): c1.4 vTaskDelete  thread_handle end.\n"); //#j 调试代码
     }
+//    printf("(208): c1.1 osi_thread_stop end.\n"); //#j 调试代码
 }
 
 //in linux, the stack_size, priority and core may not be set here, the code will be ignore the arguments
@@ -298,11 +305,13 @@ _err:
 
 void osi_thread_free(osi_thread_t *thread)
 {
+//    printf("(301): osi_thread_free begin  \n")  ;//#j 调试代码
     if (!thread)
         return;
 
+//    printf("(304): osi_thread_stop begin. \n ")  ;//#j 调试代码
     osi_thread_stop(thread);
-
+//    printf("(306): osi_thread_stop end.  \n")  ;//#j 调试代码
     for (int i = 0; i < thread->work_queue_num; i++) {
         if (thread->work_queues[i]) {
             osi_work_queue_delete(thread->work_queues[i]);

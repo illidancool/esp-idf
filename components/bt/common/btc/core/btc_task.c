@@ -532,8 +532,9 @@ void btc_deinit(void)
 #if BTC_DYNAMIC_MEMORY
     btc_deinit_mem();
 #endif
-
+//    printf("(535): b1.1 osi_thread_free begin.\n"); //#j 调试代码
     osi_thread_free(btc_thread);
+//    printf("(537): b1.2 osi_thread_free begin.\n"); //#j 调试代码
     btc_thread = NULL;
 #if (BLE_INCLUDED == TRUE)
     btc_gap_ble_deinit();

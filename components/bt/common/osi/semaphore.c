@@ -55,17 +55,18 @@ int
 osi_sem_take(osi_sem_t *sem, uint32_t timeout)
 {
     int ret = 0;
-
+//    printf("(58): d1.1 osi_sem_take begin.\n"); //#j 调试代码
     if (timeout ==  OSI_SEM_MAX_TIMEOUT) {
         if (xSemaphoreTake(*sem, portMAX_DELAY) != pdTRUE) {
             ret = -1;
+//            printf("(62): d1.1 osi_sem_take timeout ==  OSI_SEM_MAX_TIMEOUT ret=%d \n",ret); //#j 调试代码
         }
     } else {
         if (xSemaphoreTake(*sem, timeout / portTICK_PERIOD_MS) != pdTRUE) {
             ret = -2;
         }
     }
-
+//    printf("(69): d1.1 osi_sem_take end. ret=%d \n",ret); //#j 调试代码
     return ret;
 }
 

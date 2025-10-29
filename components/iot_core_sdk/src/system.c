@@ -303,7 +303,7 @@ static void mod_work_mode_set(unsigned short offset) {
  */
 static void mod_wifi_reset_handle(void) {
     xEventGroupSetBits(s_func_evt_grp, BLUFI_START_BIT);
-    g_blufi_states = TRUE; //蓝牙配网状态 ，false: blufi已关闭 true:blufi配网进行中
+//    g_blufi_states = TRUE; //蓝牙配网状态 ，false: blufi已关闭 true:blufi配网进行中
 
     if (ESP_OK == send_net_status_to_queue(WIFI_FAST_PROVISIONING)) //发送网络状态触发的队列消息
     {
@@ -621,32 +621,37 @@ void mod_data_handle(unsigned short offset, void *handle) {
 #endif
 
         case STATE_UPLOAD_CMD:                                    //状态上报 异步 （命令字：0x07）
-            /* 作用：处理 MCU发送到模组的 单帧多dpid 的data_point数据，根据模组的功能进行后续处理
-             * 类型：HEX转化成JSON，再上报给云端+
-             * */
-            LOGD_DEBUG(TAG_UART, "Received a STATE_UPLOAD_CMD data frame, offset=%d", offset); //#j调试代码
-            total_len = (mod_data_process_buf[offset + LENGTH_HIGH] << 8) |
-                        mod_data_process_buf[offset + LENGTH_LOW];
+            if (!g_blufi_states) { //如果不在蓝牙配网状态下，才处理MCU发送过来的数据点数据
+                /* 作用：处理 MCU发送到模组的 单帧多dpid 的data_point数据，根据模组的功能进行后续处理
+                 * 类型：HEX转化成JSON，再上报给云端+
+                 * */
+                LOGD_DEBUG(TAG_UART, "Received a STATE_UPLOAD_CMD data frame, offset=%d", offset); //#j调试代码
+                total_len = (mod_data_process_buf[offset + LENGTH_HIGH] << 8) |
+                            mod_data_process_buf[offset + LENGTH_LOW];
 
-            /*
-             * for循环解析处理mod_data_process_buf 中的包含多个 dpid 的串口通信协议数据帧，
-             * 每次从数据帧中提取一个 dpid 和其对应的数据长度 (dp_len)，
-             * 然后调用 mod_data_point_handle 处理该数据点。
-             * 循环通过累加 dp_len + 4（4 是协议中固定的头部长度）来逐步解析多个数据点，
-             * 直到处理完 total_len 指定的所有数据。  */
-            for (i = 0; i < total_len;) {
-                LOGD_DEBUG(TAG_UART, "i=%d", i); //#j调试代码
-                dp_len = mod_data_process_buf[offset + DATA_START + i + 2] * 0x100;
-                dp_len += mod_data_process_buf[offset + DATA_START + i + 3];
-                LOGD_DEBUG(TAG_UART, "dp_len=%d", dp_len); //#j调试代码
-                ret = mod_data_point_handle((unsigned char *) mod_data_process_buf + offset + DATA_START + i, handle);
+                /*
+                 * for循环解析处理mod_data_process_buf 中的包含多个 dpid 的串口通信协议数据帧，
+                 * 每次从数据帧中提取一个 dpid 和其对应的数据长度 (dp_len)，
+                 * 然后调用 mod_data_point_handle 处理该数据点。
+                 * 循环通过累加 dp_len + 4（4 是协议中固定的头部长度）来逐步解析多个数据点，
+                 * 直到处理完 total_len 指定的所有数据。  */
+                for (i = 0; i < total_len;) {
+                    LOGD_DEBUG(TAG_UART, "i=%d", i); //#j调试代码
+                    dp_len = mod_data_process_buf[offset + DATA_START + i + 2] * 0x100;
+                    dp_len += mod_data_process_buf[offset + DATA_START + i + 3];
+                    LOGD_DEBUG(TAG_UART, "dp_len=%d", dp_len); //#j调试代码
+                    ret = mod_data_point_handle((unsigned char *) mod_data_process_buf + offset + DATA_START + i,
+                                                handle);
 
-                if (SUCCESS == ret) {
-                    LOGI_DEBUG(TAG_UART, "mod_data_point_handle success, ret=%d", ret);
-                } else {
-                    LOGD_DEBUG(TAG_UART, "mod_data_point_handle failed, ret=%d", ret); //异常提示：提示
+                    if (SUCCESS == ret) {
+                        LOGI_DEBUG(TAG_UART, "mod_data_point_handle success, ret=%d", ret);
+                    } else {
+                        LOGD_DEBUG(TAG_UART, "mod_data_point_handle failed, ret=%d", ret); //异常提示：提示
+                    }
+                    i += (dp_len + 4);
                 }
-                i += (dp_len + 4);
+            } else {
+                LOGD_DEBUG(TAG_UART, "In blufi mode, ignore STATE_UPLOAD_CMD data frame, offset=%d", offset); //#j调试代码
             }
             break;
 
@@ -903,85 +908,13 @@ void mod_data_handle(unsigned short offset, void *handle) {
 #endif
 
 #if MOD_TEST_DEBUG_ENABLE
-        case MOD_PROPERTY_RPT_CMD:                    //属性上报 55AA0081000080
-            LOGD_DEBUG(TAG_UART, "Received a MOD_PROPERTY_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            xEventGroupSetBits(s_func_evt_grp, MOD_PROPERTY_REPORT_BIT);//设置事件组位
-            mod_uart_write_frame(MOD_PROPERTY_RPT_CMD, MCU_TX_VER, 0); //发送 属性上报 开始
+        case MOD_TEST_CMD: { // 测试功能命令
+//            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_CMD data frame, offset=%d", offset);
+            unsigned short func_data = (mod_data_process_buf[offset + DATA_START] << 8) |
+                                       mod_data_process_buf[offset + DATA_START + 1];
+            mod_test_cmd_handle(func_data, handle);
             break;
-
-        case MOD_GEN_QUERT_CMD:                            //生成 命令下发 hex数据 55AA0082000081
-            LOGD_DEBUG(TAG_UART, "Received a MOD_GEN_QUERT_CMD data frame, offset=%d", offset); //#j调试代码
-            xEventGroupSetBits(s_func_evt_grp, MOD_GEN_QUERT_BIT);//设置事件组位
-            mod_uart_write_frame(MOD_GEN_QUERT_CMD, MCU_TX_VER, 0); //发送测试功能1开始
-            break;
-
-        case MOD_RST_CMD:                                           // 重启模组 55AA0083000082
-            LOGD_DEBUG(TAG_UART, "Received a MOD_RST_CMD data frame, offset=%d", offset); //#j调试代码
-//            xEventGroupSetBits(s_func_evt_grp, MOD_RESTART_BIT);//设置事件组位
-            mod_uart_write_frame(MOD_RST_CMD, MCU_TX_VER, 0); //发送重启模组开始
-            esp_restart(); //重启设备
-//            break;
-
-        case MOD_DP_VALUE_PRINTF_CMD:                     // 打印 g_dm_dp_value 数组中的数据  55AA0084000083
-            LOGD_DEBUG(TAG_UART, "Received a MOD_DP_VALUE_PRINTF_CMD data frame, offset=%d", offset); //#j调试代码
-            print_g_dm_dp_value(); //打印 g_dm_dp_value 数组中的数据
-            break;
-
-        case MOD_TEST_MCU_5_PROP_RPT_CMD:            // MCU/SOC+通信模组 属性上报 5属性 55AA0085000084
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MCU_5_PROP_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            test_mcu_prop_rpt_handle(handle, prop_5_ddv, prop_5_ddv_cnt); // MCU/SOC+通信模组 属性上报 5属性
-            break;
-
-        case MOD_TEST_MCU_19_PROP_RPT_CMD:            //MCU/SOC+通信模组 属性上报 19属性  55AA0086000085
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MCU_19_PROP_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            test_mcu_prop_rpt_handle(handle, prop_19_ddv, prop_19_ddv_cnt); // MCU/SOC+通信模组 属性上报 19属性
-            break;
-
-        case MOD_TEST_MOD_5_PROP_RPT_CMD:                // 单通信模组 属性上报 5属性 55AA0087000086
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MOD_5_PROP_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            test_mod_prop_rpt_handle(handle, prop_5_ddv, prop_5_ddv_cnt); // 单通信模组 属性上报 5属性
-            break;
-
-        case MOD_API_RESET_DYNAMIC_CMD:                     // 重置动态注册 55AA0088000087
-            LOGD_DEBUG(TAG_UART, "Received a MOD_API_RESET_DYNAMIC_CMD data frame, offset=%d", offset); //#j调试代码
-            if (reset_dynamic(s_task_evt_grp) == UTILS_OK) {//重置动态属性
-                vTaskDelay(pdMS_TO_TICKS(5000));
-                esp_restart(); //重启设备
-            } else {
-                LOGE_DEBUG(TAG_UART, "reset_dynamic failed !!!");
-            }
-            break;
-
-        case MOD_TEST_MOD_1_PROP_RPT_CMD:                 // 单通信模组 属性上报 1属性 55AA0089000088
-            LOGD_DEBUG(TAG_UART, "Received a mod_property_rpt_cmd2 data frame, offset=%d", offset); //#j调试代码
-            test_mod_prop_rpt_handle(handle, prop_1_ddv, prop_1_ddv_cnt); // 单通信模组 属性上报 1属性
-            break;
-
-        case MOD_TEST_MOD_1_EVT_RPT_CMD:                 // 单通信模组 事件上报 1事件 55AA008A000089
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MOD_1_EVT_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            test_mod_evt_rpt_handle(handle, evt_1_ddv, evt_1_ddv_cnt); // 单通信模组 事件上报 1事件
-            break;
-
-        case MOD_TEST_MOD_2_EVT_RPT_CMD:                 // 单通信模组 事件上报 2事件 55AA008B00008A
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MOD_2_EVT_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            test_mod_evt_rpt_handle(handle, evt_2_ddv, evt_2_ddv_cnt); // 单通信模组 事件上报 2事件
-            break;
-
-        case MOD_TEST_MOD_5_EVT_RPT_CMD:                 // 单通信模组 事件上报 5事件 55AA008C00008B
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MOD_5_EVT_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            test_mod_evt_rpt_handle(handle, evt_5_ddv, evt_5_ddv_cnt); // 单通信模组 事件上报 5事件
-            break;
-
-        case MOD_TEST_MOD_2_EVT_PROP_RPT_CMD:          // 单通信模组 事件上报 1事件1属性 55AA008D00008C
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MOD_2_EVT_PROP_RPT_CMD data frame, offset=%d", offset); //#j调试代码
-            test_mod_evt_rpt_handle(handle, evt_prop_2_ddv,evt_prop_2_ddv_cnt); // 单通信模组 属性+事件上报 1属性+1事件
-            break;
-
-        case MOD_TEST_MOD_WIFI_RESET_CMD:                   // 重置wifi 55AA00C80000C7
-            LOGD_DEBUG(TAG_UART, "Received a MOD_TEST_MOD_BLUFI_WIFI_RESET_CMD data frame, offset=%d",
-                       offset); //#j调试代码
-            mod_blufi_wifi_reset_handle();                                    //重置wifi处理 API ，单通信模组
-            break;
+        }
 
 #endif
 

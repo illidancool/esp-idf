@@ -115,7 +115,7 @@ const dp_mapping_t g_dp_mapping[] = {
         {DPID_ONE_CLK_HT_SRV,   DP_TYPE_BOOL,  "one_clk_ht_srv",   DP_FUNC_TYPE_SERVICE,        DP_TRANSFER_TYPE_WO}                //一键即热服务，布尔类型
 };
 
-const int32_t g_dp_mapping_cnt = sizeof(g_dp_mapping) / sizeof(g_dp_mapping[0]); // 数据点映射表中元素数量，表示数据点名称与对应的 DPID数组的映射数量
+const uint8_t g_dp_mapping_cnt = sizeof(g_dp_mapping) / sizeof(g_dp_mapping[0]); // 数据点映射表中元素数量，表示数据点名称与对应的 DPID数组的映射数量
 
 // 数据点数值表（全局变量，出厂原始默认值），每个元素包含：dpid、数据点值
 const dp_value_t g_dp_value[] = {
@@ -148,15 +148,17 @@ const dp_value_t g_dp_value[] = {
         {DPID_TO_DUR, .value.value_data = 60},     // 超时运行时长，分钟，数值类型
         {DPID_PMP_SPD, .value.value_data = 30}    // 水泵转速，百分比，数值类型
 };
-const int32_t g_dp_value_cnt = sizeof(g_dp_value) / sizeof(g_dp_value[0]); // 数据点数值表中元素数量，表示数据点名称与对应的 DPID 数组的映射数量
+const uint8_t g_dp_value_cnt = sizeof(g_dp_value) / sizeof(g_dp_value[0]); // 数据点数值表中元素数量，表示数据点名称与对应的 DPID 数组的映射数量
 
-#define G_DM_DP_VALUE_CNT (sizeof(g_dp_value) / sizeof(g_dp_value[0])) // 运行时数据点数值表中元素数量，表示数据点名称与对应的 DPID 数组的映射数量
-
-// 运行时数据点数值表（全局变量），每个元素包含：dpid、数值长度、数据点值
-dm_dp_value_t g_dm_dp_value[G_DM_DP_VALUE_CNT];
+#define G_DP_ENTRY_CNT (sizeof(g_dp_value) / sizeof(g_dp_value[0])) // 运行时数据点单元表中元素数量，表示数据点名称与对应的 DPID 数组的映射数量
 
 
-/* -----------------本代码段：定义 事件 映射表----------------------- */
+// 运行时数据点单元表（全局变量），每个元素包含：dpid、数值长度、数据点值
+dp_entry_t g_dp_entry[G_DP_ENTRY_CNT];
+const uint8_t g_dp_entry_cnt = g_dp_value_cnt; // 运行时数据点单元表中元素数量，表示数据点名称与对应的 DPID 数组的映射数量
+SemaphoreHandle_t g_dp_entry_mutex = NULL; // 运行时数据点单元表互斥锁
+
+/* ---------- 本代码段：定义 事件 映射表 ---------- */
 //定义“缺水事件、参数映射数组”：缺水事件对应哪些参数的dpid，当前ws_evt事件，包含参数：缺水状态
 const uint8_t ws_evt[] = {DPID_WS_ST};
 //const uint8_t ws_evt[] = {DPID_WS_ST, DPID_CUR_TMP}; //测试使用：临时，包含参数：缺水状态、当前温度
@@ -179,7 +181,7 @@ const code_dp_mapping_t g_event_dp_mapping[] = {
 // “事件标识符 - 数据点数组映射表” 的元素数量，表示事件名称与对应的 DPID 数组的映射数量
 const uint8_t g_event_dp_mapping_cnt = sizeof(g_event_dp_mapping) / sizeof(g_event_dp_mapping[0]);
 
-/* -----------------本代码段：定义 服务 映射表----------------------- */
+/* ---------- 本代码段：定义 服务 映射表 ---------- */
 //定义“启泵服务、参数映射数组”：启泵服务对应哪些参数的dpid，当前st_pmp_srv服务，包含参数：水泵状态、设定温度
 const uint8_t st_pmp_srv[] = {DPID_PMP_ST};
 //const uint8_t st_pmp_srv[] = {DPID_PMP_ST, DPID_SET_TMP, DPID_PMP_SPD, DPID_T1_ST}; //测试使用：临时，包含参数：水泵状态、设定温度、水泵转速、时间段1开始
@@ -195,10 +197,11 @@ const uint8_t g_service_dp_mapping_cnt = sizeof(g_service_dp_mapping) / sizeof(g
 
 //static const char *TAG_PROT = "PROTOCOL";             // 协议相关日志标签
 
-/* --- 1 以下为 测试专用代码  ---  */
-/* --- 1.1 以下为 混合  数据点 的 “运行时数据点数值表“ ---  */
-// 测试代码：全部28个 数据点 的 “运行时数据点数值表”，21属性、2服务标识属性、5事件标识属性
-dm_dp_value_t all_28_ddv[] = {
+/* ---------- 1 以下为 测试专用代码 ---------- */
+#if TEST_TASK_EN
+/* --- 1.1 以下为 混合  数据点 的 “运行时数据点单元表“ ---  */
+// 测试代码：全部28个 数据点 的 “运行时数据点单元表”，21属性、2服务标识属性、5事件标识属性
+dp_entry_t all_28_de[] = {
         {DPID_PMP_ST,           DP_TYPE_BOOL,  1, .value.bool_data = 1},    // 水泵状态，布尔类型
         {DPID_HT_ST,            DP_TYPE_BOOL,  1, .value.bool_data = 1},    // 即热状态，布尔类型
         {DPID_SET_TMP,          DP_TYPE_VALUE, 4, .value.value_data = 45},  // 设定温度，摄氏度，数值类型
@@ -228,10 +231,10 @@ dm_dp_value_t all_28_ddv[] = {
         {DPID_TO_DUR,           DP_TYPE_VALUE, 4, .value.value_data = 60},  // 超时运行时长，分钟，数值类型
         {DPID_PMP_SPD,          DP_TYPE_VALUE, 4, .value.value_data = 30}   // 水泵转速，数值类型
 };
-const uint8_t all_28_ddv_cnt = sizeof(all_28_ddv) / sizeof(all_28_ddv[0]); // 运行时数据点数值表中元素数量，表示数据点名称与对应的
+const uint8_t all_28_de_cnt = sizeof(all_28_de) / sizeof(all_28_de[0]); // 运行时数据点单元表中元素数量，表示数据点名称与对应的
 
-// 测试代码：20个 数据点 的 “运行时数据点数值表“，16属性、2服务标识属性、2事件标识属性
-dm_dp_value_t prop_svr_evt_20_ddv[] = {
+// 测试代码：20个 数据点 的 “运行时数据点单元表“，16属性、2服务标识属性、2事件标识属性
+dp_entry_t prop_svr_evt_20_de[] = {
         {DPID_PMP_ST,           DP_TYPE_BOOL,  1, .value.bool_data = 1},       // 水泵状态，布尔类型
         {DPID_HT_ST,            DP_TYPE_BOOL,  1, .value.bool_data = 1},       // 即热状态，布尔类型
         {DPID_SET_TMP,          DP_TYPE_VALUE, 4, .value.value_data = 45},     // 设定温度，摄氏度，数值类型
@@ -253,43 +256,43 @@ dm_dp_value_t prop_svr_evt_20_ddv[] = {
         {DPID_LT_ST,            DP_TYPE_BOOL,  1, .value.bool_data = 0},       // 低温状态，布尔类型
         {DPID_OT_ST,            DP_TYPE_BOOL,  1, .value.bool_data = 0}        // 超时状态，布尔类型
 };
-const uint8_t prop_svr_evt_20_ddv_cnt = sizeof(prop_svr_evt_20_ddv) / sizeof(prop_svr_evt_20_ddv[0]);
+const uint8_t prop_svr_evt_20_de_cnt = sizeof(prop_svr_evt_20_de) / sizeof(prop_svr_evt_20_de[0]);
 
-/* --- 1.1 以上为 混合  数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1.2 以下为 服务标识属性  数据点 的 “运行时数据点数值表“ ---  */
-// 测试代码：1个 数据点 的 “运行时数据点数值表”，1服务标识属性
-dm_dp_value_t svr_1_ddv[] = {
+/* --- 1.1 以上为 混合  数据点 的 “运行时数据点单元表“ ---  */
+/* --- 1.2 以下为 服务标识属性  数据点 的 “运行时数据点单元表“ ---  */
+// 测试代码：1个 数据点 的 “运行时数据点单元表”，1服务标识属性
+dp_entry_t svr_1_de[] = {
         {DPID_PMP_ST, DP_TYPE_BOOL, 1, .value.bool_data = 1}    // 水泵状态，布尔类型
 };
-const uint8_t svr_1_ddv_cnt = 1;
+const uint8_t svr_1_de_cnt = 1;
 
-// 测试代码：2个 数据点 的 “运行时数据点数值表”，2服务标识属性
-dm_dp_value_t svr_2_ddv[] = {
+// 测试代码：2个 数据点 的 “运行时数据点单元表”，2服务标识属性
+dp_entry_t svr_2_de[] = {
         {DPID_PMP_ST, DP_TYPE_BOOL, 1, .value.bool_data = 1},   // 水泵状态，布尔类型
         {DPID_HT_ST,  DP_TYPE_BOOL, 1, .value.bool_data = 1}    // 即热状态，布尔类型
 };
-const uint8_t svr_2_ddv_cnt = sizeof(svr_2_ddv) / sizeof(svr_2_ddv[0]);
+const uint8_t svr_2_de_cnt = sizeof(svr_2_de) / sizeof(svr_2_de[0]);
 
-/* --- 1.2 以上为 服务标识属性  数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1.3 以下为 属性  数据点 的 “运行时数据点数值表“ ---  */
-// 测试代码：1个 数据点 的 “运行时数据点数值表”，1属性
-dm_dp_value_t prop_1_ddv[] = {
+/* --- 1.2 以上为 服务标识属性  数据点 的 “运行时数据点单元表“ ---  */
+/* --- 1.3 以下为 属性  数据点 的 “运行时数据点单元表“ ---  */
+// 测试代码：1个 数据点 的 “运行时数据点单元表”，1属性
+dp_entry_t prop_1_de[] = {
         {DPID_SET_TMP, DP_TYPE_VALUE, 4, .value.value_data = 45}          // 设定温度，摄氏度，数值类型
 };
-const uint8_t prop_1_ddv_cnt = 1;
+const uint8_t prop_1_de_cnt = 1;
 
-// 测试代码：5个 数据点 的 “运行时数据点数值表”，5属性
-dm_dp_value_t prop_5_ddv[] = {
+// 测试代码：5个 数据点 的 “运行时数据点单元表”，5属性
+dp_entry_t prop_5_de[] = {
         {DPID_SET_TMP,    DP_TYPE_VALUE, 4, .value.value_data = 45},         // 设定温度，摄氏度，数值类型
         {DPID_CUR_TMP,    DP_TYPE_VALUE, 4, .value.value_data = 31},       // 当前温度，摄氏度，数值类型
         {DPID_WORK_DLY,   DP_TYPE_VALUE, 4, .value.value_data = 120},     // 工作延时，秒，数值类型
         {DPID_FLOW_T_MIN, DP_TYPE_VALUE, 4, .value.value_data = 3},      // 最小流量时间，秒，数值类型
         {DPID_T1_ST,      DP_TYPE_VALUE, 4, .value.value_data = 1536}   // 时间段1开始，秒，数值类型
 };
-const uint8_t prop_5_ddv_cnt = sizeof(prop_5_ddv) / sizeof(prop_5_ddv[0]);
+const uint8_t prop_5_de_cnt = sizeof(prop_5_de) / sizeof(prop_5_de[0]);
 
-// 测试代码：10个 数据点 的 “运行时数据点数值表”，10属性
-dm_dp_value_t prop_10_ddv[] = {
+// 测试代码：10个 数据点 的 “运行时数据点单元表”，10属性
+dp_entry_t prop_10_de[] = {
         {DPID_SET_TMP,    DP_TYPE_VALUE, 4, .value.value_data = 45},     // 设定温度，摄氏度，数值类型
         {DPID_CUR_TMP,    DP_TYPE_VALUE, 4, .value.value_data = 31},     // 当前温度，摄氏度，数值类型
         {DPID_WORK_DLY,   DP_TYPE_VALUE, 4, .value.value_data = 120},    // 工作延时，秒，数值类型
@@ -301,10 +304,10 @@ dm_dp_value_t prop_10_ddv[] = {
         {DPID_T2_ED,      DP_TYPE_VALUE, 4, .value.value_data = 3102},   // 时间段2结束，秒，数值类型
         {DPID_T3_ST,      DP_TYPE_VALUE, 4, .value.value_data = 4608}  // 时间段3开始，秒，数值类型
 };
-const uint8_t prop_10_ddv_cnt = sizeof(prop_10_ddv) / sizeof(prop_10_ddv[0]);
+const uint8_t prop_10_de_cnt = sizeof(prop_10_de) / sizeof(prop_10_de[0]);
 
-// 测试代码：19个 数据点 的 “运行时数据点数值表”，19属性（不含服务标识属性、事件标识属性）
-dm_dp_value_t prop_19_ddv[] = {
+// 测试代码：19个 数据点 的 “运行时数据点单元表”，19属性（不含服务标识属性、事件标识属性）
+dp_entry_t prop_19_de[] = {
         {DPID_SET_TMP,          DP_TYPE_VALUE, 4, .value.value_data = 45},     // 设定温度，摄氏度，数值类型
         {DPID_CUR_TMP,          DP_TYPE_VALUE, 4, .value.value_data = 31},     // 当前温度，摄氏度，数值类型
         {DPID_WORK_DLY,         DP_TYPE_VALUE, 4, .value.value_data = 120},    // 工作延时，秒，数值类型
@@ -325,24 +328,24 @@ dm_dp_value_t prop_19_ddv[] = {
         {DPID_DEV_ST,           DP_TYPE_BOOL,  1, .value.bool_data = 1},       // 设备状态，布尔类型
         {DPID_PMP_SPD,          DP_TYPE_VALUE, 4, .value.value_data = 30}      // 水泵转速，数值类型
 };
-const uint8_t prop_19_ddv_cnt = sizeof(prop_19_ddv) / sizeof(prop_19_ddv[0]);
-/* --- 1.3 以上为 属性  数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1.4 以下为 事件标识属性 数据点 的 “运行时数据点数值表“ ---  */
-// 测试代码：1个 数据点 的 “运行时数据点数值表”，1事件标识属性
-dm_dp_value_t evt_1_ddv[] = {
+const uint8_t prop_19_de_cnt = sizeof(prop_19_de) / sizeof(prop_19_de[0]);
+/* --- 1.3 以上为 属性  数据点 的 “运行时数据点单元表“ ---  */
+/* --- 1.4 以下为 事件标识属性 数据点 的 “运行时数据点单元表“ ---  */
+// 测试代码：1个 数据点 的 “运行时数据点单元表”，1事件标识属性
+dp_entry_t evt_1_de[] = {
         {DPID_LT_ST, DP_TYPE_BOOL, 1, .value.bool_data = 1}       // 缺水状态，布尔类型
 };
-const uint8_t evt_1_ddv_cnt = sizeof(evt_1_ddv) / sizeof(evt_1_ddv[0]);
+const uint8_t evt_1_de_cnt = sizeof(evt_1_de) / sizeof(evt_1_de[0]);
 
-// 测试代码：2个 数据点 的 “运行时数据点数值表”，2事件标识属性
-dm_dp_value_t evt_2_ddv[] = {
+// 测试代码：2个 数据点 的 “运行时数据点单元表”，2事件标识属性
+dp_entry_t evt_2_de[] = {
         {DPID_LT_ST, DP_TYPE_BOOL, 1, .value.bool_data = 1},       // 低温状态，布尔类型
         {DPID_OT_ST, DP_TYPE_BOOL, 1, .value.bool_data = 1}        // 超时状态，布尔类型
 };
-const uint8_t evt_2_ddv_cnt = sizeof(evt_2_ddv) / sizeof(evt_2_ddv[0]);
+const uint8_t evt_2_de_cnt = sizeof(evt_2_de) / sizeof(evt_2_de[0]);
 
-// 测试代码：5个 数据点 的 “运行时数据点数值表”，5事件标识属性 1个附加属性
-dm_dp_value_t evt_5_ddv[] = {
+// 测试代码：5个 数据点 的 “运行时数据点单元表”，5事件标识属性 1个附加属性
+dp_entry_t evt_5_de[] = {
         {DPID_WS_ST,     DP_TYPE_BOOL,  1, .value.bool_data = 0},       // 缺水状态，布尔类型
         {DPID_CUR_TMP,   DP_TYPE_VALUE, 4, .value.value_data = 31},      // 当前温度，摄氏度，数值类型
         {DPID_LT_ST,     DP_TYPE_BOOL,  1, .value.bool_data = 0},       // 低温状态，布尔类型
@@ -350,16 +353,17 @@ dm_dp_value_t evt_5_ddv[] = {
         {DPID_FS_FLT_ST, DP_TYPE_BOOL,  1, .value.bool_data = 0},       // 流量开关故障状态，布尔类型
         {DPID_T_FLT_ST,  DP_TYPE_BOOL,  1, .value.bool_data = 0}        // 温感故障状态，布尔类型
 };
-const uint8_t evt_5_ddv_cnt = sizeof(evt_5_ddv) / sizeof(evt_5_ddv[0]);
+const uint8_t evt_5_de_cnt = sizeof(evt_5_de) / sizeof(evt_5_de[0]);
 
-// 测试代码：2个 数据点 的 “运行时数据点数值表”，1事件标识属性 1个附加属性
-dm_dp_value_t evt_prop_2_ddv[] = {
+// 测试代码：2个 数据点 的 “运行时数据点单元表”，1事件标识属性 1个附加属性
+dp_entry_t evt_prop_2_de[] = {
         {DPID_WS_ST,   DP_TYPE_BOOL,  1, .value.bool_data = 1},        // 缺水状态，布尔类型
         {DPID_CUR_TMP, DP_TYPE_VALUE, 4, .value.value_data = 31}      // 当前温度，摄氏度，数值类型
 };
-const uint8_t evt_prop_2_ddv_cnt = 2;
-/* --- 1.4 以上为 事件标识属性 数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1 以上为 测试专用代码  ---  */
+const uint8_t evt_prop_2_de_cnt = 2;
+/* --- 1.4 以上为 事件标识属性 数据点 的 “运行时数据点单元表“ ---  */
+#endif
+/* ---------- 1 以上为 测试专用代码 ---------- */
 
 /******************************************************************************
                            2:串口单字节发送函数
@@ -379,6 +383,10 @@ void uart_transmit_output(unsigned char value) {
 //    int uart_write_bytes(uart_port_t uart_num, const void *src, size_t size)
     uart_write_bytes(UART_NUM_1, &value, 1);
 
+// 运行时数据点单元表（全局变量），每个元素包含：dpid、数值长度、数据点值
+dp_entry_t g_dp_entry[G_DP_ENTRY_CNT];
+const uint8_t g_dp_entry_cnt = g_dp_value_cnt; // 运行时数据点单元表中元素数量，表示数据点名称与对应的 DPID 数组的映射数量
+SemaphoreHandle_t g_dp_entry_mutex = NULL; // 运行时数据点单元表互斥锁
 
 /*
     //Example:
@@ -387,7 +395,56 @@ void uart_transmit_output(unsigned char value) {
 */
 }
 
-/*------------------   2 以下DP操作的相关函数 -----------------------*/
+/* ---------- 2 以下DP操作的相关函数 ---------- */
+/* @brief   属性上报 所有数据点 实现APP和设备数据同步（ 仅在使用“单通信模组”实现功能时使用，如果使用“MCU/SOC+通信模组”方式，此函数功能由 设备mcu 实现）*/
+void all_property_report(void *handle) {
+
+//    #error "请在此处理可下发可上报数据及只上报数据示例,处理完成后删除该行"
+/*
+    mod_dp_bool_send(DPID_PMP_ST, 1); //BOOL型数据消息发布;
+    mod_dp_fault_send(DPID_FAULT, 0xFFFFFFF1); //故障型消息发布;
+    mod_dp_value_send(DPID_CUR_CURRENT, 0x00000012); //VALUE型数据上报;
+    mod_dp_value_send(DPID_CUR_VOLTAGE, 0x000000DC); //VALUE型数据上报;
+    mod_dp_value_send(DPID_CUR_POWER, 0x00000869); //VALUE型数据上报;
+    mod_dp_value_send(DPID_WATER_PRESSURE, 0x00000029); //VALUE型数据上报;
+    mod_dp_value_send(DPID_PERCENT_CONTROL, 0x00000064); //VALUE型数据上报; 阀门开度100%
+    mod_dp_value_send(DPID_WATER_ONCE, 0x00000716); //VALUE型数据上报;
+    mod_dp_value_send(DPID_USE_TIME, 0x00000606); //VALUE型数据上报; 1542小时
+    mod_dp_value_send(DPID_PMP_HEAD, 0x00000029); //VALUE型数据上报;
+    mod_dp_value_send(DPID_PRESSURE_VALUE, 0x00000029); //VALUE型数据上报;
+    mod_dp_value_send(DPID_WATER_FLOW, 0x00000029); //VALUE型数据上报;
+    mod_dp_value_send(DPID_WATER_CURRENT, 0x00000029); //VALUE型数据上报;
+    mod_dp_value_send(DPID_WATER_TEMP, 0x00000029); //VALUE型数据上报;
+    mod_dp_enum_send(DPID_B_AC, 0x01); //枚举型数据上报;
+    mod_dp_value_send(DPID_APPOINTMENT_TIME, 0x00000029); //VALUE型数据上报;
+*/
+    LOGD_DEBUG(TAG_SEND_MSG, "all_property_report start !!!"); //#j调试代码
+    ht_node_t *node = NULL;
+    uint64_t msgid = 0;
+    bo_sysdep_portfile_t *sysdep = bo_sysdep_get_portfile();
+    dp_unit_t *dp_unit = NULL;
+    uint8_t dp_cnt = g_dp_value_cnt; // dp数量
+
+    dp_unit = convert_g_dp_entry_to_dp_unit(g_dp_entry, G_DP_ENTRY_CNT); // 将 g_dp_entry 转换为 dp_unit 数组
+
+//    print_dp_unit(dp_unit, dp_cnt); // 打印生成的 dp_unit 数组内容，调试使用
+
+
+    msgid = gen_unique_msgid(sysdep);// 生成唯一的msgid
+    node = add_ht_ptr(&g_md_ht, msgid, BO_DMMSG_PROPERTY_REPORT, ACK_REQUIRED, dp_cnt, dp_unit);
+    if (node == NULL) {
+        LOGE_DEBUG(TAG_SEND_MSG,
+                   "Failed to add hash table node based on msgid, g_cur_node is NULL"); //错误日志：提示
+    }
+
+    create_timeout_for_data_recv(msgid, RLY_TIMEOUT_SECONDS, handle_prop_rpt_timeout);
+//    print_dp_unit(dp_unit, dp_cnt); // 打印生成的 dp_unit 数组内容，调试使用
+    send_msg_rpt(node, handle); //发送主动json数据到云端：属性上报
+    LOGD_DEBUG(TAG_SEND_MSG, "send_msg_property_report success !!!"); //#j调试代码
+//    free_ht_node(&node); // 释放哈希表节点
+    node = NULL; // 重置哈希表节点指针
+}
+
 /* #j 获取 数据点映射表 的大小（dp命令总和）*/
 uint8_t get_g_dp_mapping_total(void) {
     return g_dp_mapping_cnt;
@@ -417,11 +474,11 @@ const dp_mapping_t *get_dp_mapping_by_dpid(uint8_t dpid) {
 const dp_mapping_t *get_dp_mapping_by_key(const char *key) {
     for (int i = 0; i < g_dp_mapping_cnt; i++) {
         if (strcmp(g_dp_mapping[i].key, key) == 0) {
-//            LOGD_DEBUG(TAG_G, "dp name=%s", key); //#j调试代码
+//            LOGD_DEBUG(TAG_INFO, "dp name=%s", key); //#j调试代码
             return &g_dp_mapping[i];
         }
     }
-    LOGD_DEBUG(TAG_G, "Get dp_mapping by key is end !!!"); //#j调试代码
+    LOGD_DEBUG(TAG_INFO, "Get dp_mapping by key is end !!!"); //#j调试代码
     return NULL; // 返回 NULL 表示未找到
 }
 
@@ -493,17 +550,10 @@ void send_msg_rpt_ident_prop(ht_node_t *ht_node, void *handle, uint64_t msg_id) 
 }
 
 
-/* #j 根据 dpid 查找其在运行时数据点数值表中的位置地址，用于获取其相关的所有数据 */
-dm_dp_value_t *get_dm_dp_value_by_dpid(uint8_t dpid, dm_dp_value_t *dm_dp_value) {
-    for (int i = 0; i < G_DM_DP_VALUE_CNT; i++) {
-        if (g_dm_dp_value[i].dpid == dpid) {
-            return &g_dm_dp_value[i]; // 返回指向运行时数据点数值表中与入参dpid匹配的 dm_dp_value_t 结构体的指针
-        }
-    }
-    return NULL; // 返回 NULL 表示未找到
-}
 
-/*------------------   2 以上DP操作的相关函数 -----------------------*/
+
+
+/* ---------- 2 以上DP操作的相关函数 ---------- */
 /******************************************************************************
                            第二步:实现具体用户函数
 1:APP下发数据处理
@@ -520,144 +570,15 @@ dm_dp_value_t *get_dm_dp_value_by_dpid(uint8_t dpid, dm_dp_value_t *dm_dp_value)
 用户也可调用此函数实现全部数据上报（暂不需要）
 ******************************************************************************/
 
-
-/**
- * @brief   属性上报 所有数据点 实现APP和设备数据同步（ 仅在使用“单通信模组”实现功能时使用，如果使用“MCU/SOC+通信模组”方式，此函数功能由 设备mcu 实现）
- * @param  Null
- * @return Null
- * @note
- */
-void all_property_report(void *handle) {
-
-//    #error "请在此处理可下发可上报数据及只上报数据示例,处理完成后删除该行"
-/*
-    mod_dp_bool_send(DPID_PMP_ST, 1); //BOOL型数据消息发布;
-    mod_dp_fault_send(DPID_FAULT, 0xFFFFFFF1); //故障型消息发布;
-    mod_dp_value_send(DPID_CUR_CURRENT, 0x00000012); //VALUE型数据上报;
-    mod_dp_value_send(DPID_CUR_VOLTAGE, 0x000000DC); //VALUE型数据上报;
-    mod_dp_value_send(DPID_CUR_POWER, 0x00000869); //VALUE型数据上报;
-    mod_dp_value_send(DPID_WATER_PRESSURE, 0x00000029); //VALUE型数据上报;
-    mod_dp_value_send(DPID_PERCENT_CONTROL, 0x00000064); //VALUE型数据上报; 阀门开度100%
-    mod_dp_value_send(DPID_WATER_ONCE, 0x00000716); //VALUE型数据上报;
-    mod_dp_value_send(DPID_USE_TIME, 0x00000606); //VALUE型数据上报; 1542小时
-    mod_dp_value_send(DPID_PMP_HEAD, 0x00000029); //VALUE型数据上报;
-    mod_dp_value_send(DPID_PRESSURE_VALUE, 0x00000029); //VALUE型数据上报;
-    mod_dp_value_send(DPID_WATER_FLOW, 0x00000029); //VALUE型数据上报;
-    mod_dp_value_send(DPID_WATER_CURRENT, 0x00000029); //VALUE型数据上报;
-    mod_dp_value_send(DPID_WATER_TEMP, 0x00000029); //VALUE型数据上报;
-    mod_dp_enum_send(DPID_B_AC, 0x01); //枚举型数据上报;
-    mod_dp_value_send(DPID_APPOINTMENT_TIME, 0x00000029); //VALUE型数据上报;
-*/
-    LOGD_DEBUG(TAG_SEND_MSG, "all_property_report start !!!"); //#j调试代码
-    ht_node_t *node = NULL;
-    uint64_t msgid = 0;
-    bo_sysdep_portfile_t *sysdep = bo_sysdep_get_portfile();
-    dp_unit_t *dp_unit = NULL;
-    uint8_t dp_cnt = g_dp_value_cnt; // dp数量
-
-    dp_unit = convert_g_dm_dp_value_to_dp_unit(g_dm_dp_value); // 将 g_dm_dp_value 转换为 dp_unit 数组
-
-//    print_dp_unit(dp_unit, dp_cnt); // 打印生成的 dp_unit 数组内容，调试使用
-
-
-    msgid = gen_unique_msgid(sysdep);// 生成唯一的msgid
-    node = add_ht_ptr(&g_md_ht, msgid, BO_DMMSG_PROPERTY_REPORT, ACK_REQUIRED, dp_cnt, dp_unit);
-    if (node == NULL) {
-        LOGE_DEBUG(TAG_SEND_MSG,
-                   "Failed to add hash table node based on msgid, g_cur_node is NULL"); //错误日志：提示
-    }
-
-    create_timeout_for_data_recv(msgid, RLY_TIMEOUT_SECONDS, handle_prop_rpt_timeout);
-//    print_dp_unit(dp_unit, dp_cnt); // 打印生成的 dp_unit 数组内容，调试使用
-    send_msg_rpt(node, handle); //发送主动json数据到云端：属性上报
-    LOGD_DEBUG(TAG_SEND_MSG, "send_msg_property_report success !!!"); //#j调试代码
-//    free_ht_node(&node); // 释放哈希表节点
-    node = NULL; // 重置哈希表节点指针
-}
-
-
 /******************************************************************************
                                 WARNING!!!
                             2:所有数据上报处理
 自动化代码模板函数,具体请用户自行实现数据处理
 ******************************************************************************/
 
-/*------------------   3 #J 以下为 ilpt2100 产品的所有DP点的处理函数-----------------------*/
+/* ---------- 3 #J 以下为 ilpt2100 产品的所有DP点的处理函数 ---------- */
 
-/* 初始化 运行时数据点数值表  */
-void init_g_dm_dp_value() {
-    for (int i = 0; i < g_dp_value_cnt; i++) {
-        g_dm_dp_value[i].dpid = g_dp_value[i].dpid;
-        g_dm_dp_value[i].is_recv = 0; // 初始化 is_recv 为 0，表示未接收
-        // 根据 dpid 在 g_dp_mapping 中查找对应的映射
-        const dp_mapping_t *mapping = get_dp_mapping_by_dpid(g_dm_dp_value[i].dpid);
-        if (mapping == NULL) {
-            g_dm_dp_value[i].len = 0; // 未知类型，长度设置为 0
-            continue;
-        }
 
-        char value_str[64] = {0}; // 用于存储格式化后的值字符串
-
-        // 动态处理 value 、length、type
-        switch (mapping->type) {
-            case DP_TYPE_RAW:
-                g_dm_dp_value[i].value.raw_data = g_dp_value[i].value.raw_data; // 获取原始数据
-                g_dm_dp_value[i].len = strlen((const char *) g_dp_value[i].value.raw_data); // 获取原始数据的长度
-                g_dm_dp_value[i].type = DP_TYPE_RAW; // 设置类型为 DP_TYPE_RAW
-                snprintf(value_str, sizeof(value_str), "%s", g_dm_dp_value[i].value.raw_data);
-                break;
-
-            case DP_TYPE_BOOL:
-                g_dm_dp_value[i].value.bool_data = g_dp_value[i].value.bool_data; // 获取布尔值
-                g_dm_dp_value[i].len = 1; // 布尔类型长度固定为 1
-                g_dm_dp_value[i].type = DP_TYPE_BOOL; // 设置类型为 DP_TYPE_BOOL
-                snprintf(value_str, sizeof(value_str), "%s", g_dm_dp_value[i].value.bool_data ? "true" : "false");
-                break;
-
-            case DP_TYPE_VALUE:
-                g_dm_dp_value[i].value.value_data = g_dp_value[i].value.value_data;
-                g_dm_dp_value[i].len = 4;
-                g_dm_dp_value[i].type = DP_TYPE_VALUE; // 设置类型为 DP_TYPE_VALUE
-                snprintf(value_str, sizeof(value_str), "%lu", g_dm_dp_value[i].value.value_data);
-                break;
-
-            case DP_TYPE_STRING:
-                g_dm_dp_value[i].value.string_data = g_dp_value[i].value.string_data;
-                g_dm_dp_value[i].len = strlen((const char *) g_dm_dp_value[i].value.string_data);
-                g_dm_dp_value[i].type = DP_TYPE_STRING; // 设置类型为 DP_TYPE_STRING
-                snprintf(value_str, sizeof(value_str), "%s", g_dm_dp_value[i].value.string_data);
-                break;
-
-            case DP_TYPE_ENUM:
-                g_dm_dp_value[i].value.enum_data = g_dp_value[i].value.enum_data;
-                g_dm_dp_value[i].len = 1;
-                g_dm_dp_value[i].type = DP_TYPE_ENUM; // 设置类型为 DP_TYPE_ENUM
-                snprintf(value_str, sizeof(value_str), "%u", g_dm_dp_value[i].value.enum_data);
-                break;
-
-            case DP_TYPE_BITMAP:
-                g_dm_dp_value[i].value.bitmap_data = g_dp_value[i].value.bitmap_data;
-                g_dm_dp_value[i].len = get_bitmap_cnt(g_dm_dp_value[i].value.bitmap_data);
-                g_dm_dp_value[i].type = DP_TYPE_BITMAP; // 设置类型为 DP_TYPE_BITMAP
-                snprintf(value_str, sizeof(value_str), "%lu", g_dm_dp_value[i].value.bitmap_data);
-                break;
-
-            default:
-                LOGW_DEBUG(TAG_PROT, "Unknown type for dpid %d", g_dm_dp_value[i].dpid); // 警告日志：提示
-                g_dm_dp_value[i].len = 0; // 未知类型，长度设置为 0
-                snprintf(value_str, sizeof(value_str), "unknown");
-        }
-//        // 打印日志
-//        LOGD_DEBUG(TAG_G,
-//                   "g_dm_dp_value[%d] dpid=%d, type=%d, length=%d, value=%s",
-//                   i,
-//                   g_dm_dp_value[i].dpid,
-//                   get_dp_type_by_dpid(g_dm_dp_value[i].dpid),
-//                   g_dm_dp_value[i].length,
-//                   value_str);
-    }
-    print_g_dm_dp_value(); // #j 调试代码：打印 g_dm_dp_value 的内容
-}
 
 /* dp上报云端的代码实现方案 第一种：dp_send_handle + 多个独立的 dp_send_xx_handle（xx表示dp的名称），为没一个dp创建一个dp_send_xx_handle处理函数； */
 #if SINGLE_DP_HANDLE_ENABLE
@@ -670,7 +591,7 @@ void init_g_dm_dp_value() {
  * @note   可下发可上报类型，需要在处理完数据后上报处理结果至app
  *///完成  首个服务调用中包含的属性参数的处理函数，保留调试内容，后续函数参照此函数但删除调试内容
 static unsigned char dp_send_st_pmp_handle(const uint8_t value[], uint16_t length, void *handle) {
-    printf("%s line %d :  dp_send_st_pmp_handle begin !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
+    printf("%s[%d]:  dp_send_st_pmp_handle begin !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
     unsigned char ret;
     bo_dm_msg_t msg = {0};
     uint8_t value_data;
@@ -679,10 +600,10 @@ static unsigned char dp_send_st_pmp_handle(const uint8_t value[], uint16_t lengt
 
 //    memset(&msg, 0, sizeof(bo_dm_msg_t)); //将 msg 结构体的内存区域初始化为 0
     index = find_queue_by_dpid(DPID_PMP_ST); //基于dpid是否在 循环队列g_md_cq中存在，存在为响应上报
-//    printf("%s line %d :  dp_send_st_pmp_handle index=%d  \n", __FILE_NAME__, __LINE__, index); //#j调试代码
-    printf("%s line %d : queue index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
+//    printf("%s[%d]:  dp_send_st_pmp_handle index=%d  \n", __FILE_NAME__, __LINE__, index); //#j调试代码
+    printf("%s[%d]: queue index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
     if (index != -1) { // 响应上报
-        printf("%s line %d : reply update begin, index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
+        printf("%s[%d]: reply update begin, index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
         /* 响应上报：为 BO_DMMSG_ASYNC_SERVICE_INVOKE_REPLY 类型的消息的各个成员进行赋值*/
         msg.type = BO_DMMSG_ASYNC_SERVICE_INVOKE_REPLY;
         msg.data.async_service_invoke_reply.msg_id = g_md_cq.md_map[index].msg_id;
@@ -693,7 +614,7 @@ static unsigned char dp_send_st_pmp_handle(const uint8_t value[], uint16_t lengt
 //        monitor_circular_queue(&g_md_cq);//#j调试代码：打印添加队列的内容
         ret = bo_dm_send(handle, &msg, NULL);
         if (ret != STATE_SUCCESS)
-            printf("%s line %d :  Reply update data fail !!!， ret=%d , index=%d\n", __FILE_NAME__, __LINE__, ret,
+            printf("%s[%d]:  Reply update data fail !!!， ret=%d , index=%d\n", __FILE_NAME__, __LINE__, ret,
                    index); //错误日志：提示
     }
 
@@ -713,7 +634,7 @@ static unsigned char dp_send_st_pmp_handle(const uint8_t value[], uint16_t lengt
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_PMP_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_PMP_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -746,7 +667,7 @@ static unsigned char dp_send_ht_st_handle(const uint8_t value[], uint16_t length
 //        monitor_circular_queue(&g_md_cq);//#j调试代码：打印添加队列的内容
         ret = bo_dm_send(handle, &msg, NULL);
         if (ret != STATE_SUCCESS) {
-            printf("%s line %d : Send msg failed !!! ,DPID_HT_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+            printf("%s[%d]: Send msg failed !!! ,DPID_HT_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
             return ERROR;
         }
     }
@@ -766,7 +687,7 @@ static unsigned char dp_send_ht_st_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_HT_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_HT_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 
@@ -783,7 +704,7 @@ static unsigned char dp_send_ht_st_handle(const uint8_t value[], uint16_t length
  */
 //完成 首个属性上报处理函数，保留调试内容，后续函数参照此函数但删除调试内容
 static unsigned char dp_send_set_tmp_handle(const uint8_t value[], uint16_t length, void *handle) {
-    printf("%s line %d :  dp_send_set_tmp_handle begin !!! \n", __FILE_NAME__, __LINE__); //#j调试代码
+    printf("%s[%d]:  dp_send_set_tmp_handle begin !!! \n", __FILE_NAME__, __LINE__); //#j调试代码
     uint8_t ret;
     int8_t index = -1;
     uint32_t value_data;
@@ -791,7 +712,7 @@ static unsigned char dp_send_set_tmp_handle(const uint8_t value[], uint16_t leng
 
     value_data = mod_get_dp_value(value, length);
     index = find_queue_by_dpid(DPID_SET_TMP); //基于dpid是否在 循环队列g_md_cq中存在，存在为响应上报
-//    printf("%s line %d :  dp_send_set_tmp_handle index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
+//    printf("%s[%d]:  dp_send_set_tmp_handle index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
 
     if (index == -1) { // 主动上报
         char json_data[256];
@@ -815,13 +736,13 @@ static unsigned char dp_send_set_tmp_handle(const uint8_t value[], uint16_t leng
                     .md_map[index].data_len); // 设置响应数据
         } else {
             // 处理内存分配失败的情况
-            printf("%s line %d : Memory allocation failed\n", __FILE_NAME__, __LINE__); //错误日志：提示
+            printf("%s[%d]: Memory allocation failed\n", __FILE_NAME__, __LINE__); //错误日志：提示
         }
         msg.data.property_set_reply.data = g_md_cq.md_map[index].data; // 设置响应数据
-        printf("%s line %d : data=%s \n", __FILE_NAME__, __LINE__, msg.data.property_set_reply.data); //#j调试代码
+        printf("%s[%d]: data=%s \n", __FILE_NAME__, __LINE__, msg.data.property_set_reply.data); //#j调试代码
         del_circular_queue(&g_md_cq, DPID_SET_TMP); //删除队列中的数据
 //        monitor_circular_queue(&g_md_cq);//#j调试代码：打印添加队列的内容
-        printf("%s line %d : msgid=%llu,msg type=%d,code=%lu,data=%s \n", __FILE_NAME__, __LINE__,
+        printf("%s[%d]: msgid=%llu,msg type=%d,code=%lu,data=%s \n", __FILE_NAME__, __LINE__,
                msg.data.property_set_reply.msg_id, msg.type, msg.data.property_set_reply.code,
                msg.data.property_set_reply.data);
     }
@@ -829,7 +750,7 @@ static unsigned char dp_send_set_tmp_handle(const uint8_t value[], uint16_t leng
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_SET_TMP \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_SET_TMP \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -848,7 +769,7 @@ static unsigned char dp_send_cur_tmp_handle(const uint8_t value[], uint16_t leng
     bo_dm_msg_t msg = {0};
 
     value_data = mod_get_dp_value(value, length);
-//    printf("%s line %d : dp_send_cur_tmp_handle index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
+//    printf("%s[%d]: dp_send_cur_tmp_handle index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
 
     // 主动上报
     char json_data[256];
@@ -863,7 +784,7 @@ static unsigned char dp_send_cur_tmp_handle(const uint8_t value[], uint16_t leng
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_WORK_DLY  \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_WORK_DLY  \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -906,7 +827,7 @@ static unsigned char dp_send_work_dly_handle(const uint8_t value[], uint16_t len
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_WORK_DLY \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_WORK_DLY \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -948,7 +869,7 @@ static unsigned char dp_send_flow_t_max_handle(const uint8_t value[], uint16_t l
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_FLOW_T_MAX \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_FLOW_T_MAX \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -969,7 +890,7 @@ static unsigned char dp_send_flow_t_min_handle(const uint8_t value[], uint16_t l
 
     value_data = mod_get_dp_value(value, length);
     index = find_queue_by_dpid(DPID_FLOW_T_MIN); //基于dpid是否在 循环队列g_md_cq中存在，存在为响应上报
-    printf("%s line %d :  dp_send_flow_t_min_handle index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
+    printf("%s[%d]:  dp_send_flow_t_min_handle index=%d \n", __FILE_NAME__, __LINE__, index); //#j调试代码
     if (index == -1) { // 主动上报
         char json_data[256];
         uint64_t timestamp = get_millisecond_timestamp();
@@ -990,7 +911,7 @@ static unsigned char dp_send_flow_t_min_handle(const uint8_t value[], uint16_t l
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_FLOW_T_MIN \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_FLOW_T_MIN \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1037,7 +958,7 @@ static unsigned char dp_send_t1_st_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_T1_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_T1_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1081,7 +1002,7 @@ static unsigned char dp_send_t1_ed_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_T1_ED \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_T1_ED \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1125,7 +1046,7 @@ static unsigned char dp_send_t2_st_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_T2_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_T2_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1169,7 +1090,7 @@ static unsigned char dp_send_t2_ed_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_T2_ED \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_T2_ED \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1213,7 +1134,7 @@ static unsigned char dp_send_t3_st_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_T3_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_T3_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1257,7 +1178,7 @@ static unsigned char dp_send_t3_ed_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_T3_ED \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_T3_ED \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1300,7 +1221,7 @@ static unsigned char dp_send_tmr_sw_handle(const uint8_t value[], uint16_t lengt
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_TMR_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_TMR_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1343,7 +1264,7 @@ static unsigned char dp_send_ws_prot_sw_handle(const uint8_t value[], uint16_t l
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_WS_PROT_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_WS_PROT_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1385,7 +1306,7 @@ static unsigned char dp_send_af_prot_sw_handle(const uint8_t value[], uint16_t l
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_AF_PROT_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_AF_PROT_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1427,7 +1348,7 @@ static unsigned dp_send_self_chk_prot_sw_handle(const uint8_t value[], uint16_t 
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_SELF_CHK_PROT_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_SELF_CHK_PROT_SW \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1470,7 +1391,7 @@ static unsigned char dp_send_sys_md_handle(const uint8_t value[], uint16_t lengt
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_SYS_MD \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_SYS_MD \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1514,7 +1435,7 @@ static unsigned char dp_send_intv_t_handle(const uint8_t value[], uint16_t lengt
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_INTV_T \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_INTV_T \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1547,7 +1468,7 @@ static unsigned char dp_send_ws_al_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_WS_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_WS_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1580,7 +1501,7 @@ static unsigned char dp_send_lt_al_handle(const uint8_t value[], uint16_t length
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_LT_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_LT_ST \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1624,7 +1545,7 @@ static unsigned char dp_send_pmp_spd_handle(const uint8_t value[], uint16_t leng
     if (ret == STATE_SUCCESS) {
         return SUCCESS;
     } else {
-        printf("%s line %d : Send msg failed !!! ,DPID_PMP_SPD \n", __FILE_NAME__, __LINE__); //错误日志：提示
+        printf("%s[%d]: Send msg failed !!! ,DPID_PMP_SPD \n", __FILE_NAME__, __LINE__); //错误日志：提示
         return ERROR;
     }
 }
@@ -1648,112 +1569,112 @@ static unsigned char dp_send_pmp_spd_handle(const uint8_t value[], uint16_t leng
 //    unsigned char ret = ERROR; // 初始化 ret 变量
 //    switch (dpid) {
 //        case DPID_PMP_ST:                   //水泵状态处理函数
-//            printf("%s line %d : case DPID_PMP_ST = dp_send_st_pmp_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]: case DPID_PMP_ST = dp_send_st_pmp_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            //value是dpid数据的起始地址，length是dpid数据的长度,handle是dm_handle物模型句柄
 //            ret = dp_send_st_pmp_handle(value, length, handle);
 //            break;
 //
 //        case DPID_HT_ST:            //即热状态处理函数
-//            printf("%s line %d : case DPID_HT_ST = dp_send_ht_st_handle.  \n", __FILE_NAME__,
+//            printf("%s[%d]: case DPID_HT_ST = dp_send_ht_st_handle.  \n", __FILE_NAME__,
 //                   __LINE__);//#j调试代码
 //            ret = dp_send_ht_st_handle(value, length, handle);
 //            break;
 //
 //        case DPID_SET_TMP:               //设定温度处理函数
-//            printf("%s line %d : case DPID_SET_TMP = dp_send_cur_tmp_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]: case DPID_SET_TMP = dp_send_cur_tmp_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_set_tmp_handle(value, length, handle);
 //            break;
 //
 //        case DPID_CUR_TMP:            // 当前温度处理函数
-//            printf("%s line %d :  case DPID_CUR_TMP = dp_send_cur_tmp_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_CUR_TMP = dp_send_cur_tmp_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_cur_tmp_handle(value, length, handle);
 //            break;
 //        case DPID_WORK_DLY:            // 工作延时处理函数
-//            printf("%s line %d : case DPID_WORK_DLY =  dp_send_work_dly_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]: case DPID_WORK_DLY =  dp_send_work_dly_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_work_dly_handle(value, length, handle);
 //            break;
 //
 //        case DPID_FLOW_T_MAX:            // 水流时间最大值处理函数
-//            printf("%s line %d : case DPID_FLOW_T_MAX = dp_send_flow_t_max_handle. \n", __FILE_NAME__,
+//            printf("%s[%d]: case DPID_FLOW_T_MAX = dp_send_flow_t_max_handle. \n", __FILE_NAME__,
 //                   __LINE__); //#j调试代码
 //            ret = dp_send_flow_t_max_handle(value, length, handle);
 //            break;
 //
 //        case DPID_FLOW_T_MIN:            // 水流时间最小值处理函数
-//            printf("%s line %d : case DPID_FLOW_T_MIN = dp_send_flow_t_min_handle. \n", __FILE_NAME__,
+//            printf("%s[%d]: case DPID_FLOW_T_MIN = dp_send_flow_t_min_handle. \n", __FILE_NAME__,
 //                   __LINE__);  //#j调试代码
 //            ret = dp_send_flow_t_min_handle(value, length, handle);
 //            break;
 //
 //        case DPID_T1_ST:            // 时间1开始处理函数
-//            printf("%s line %d : case DPID_T1_ST = dp_send_t1_st_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]: case DPID_T1_ST = dp_send_t1_st_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_t1_st_handle(value, length, handle);
 //            break;
 //
 //        case DPID_T1_ED:            // 时间1结束处理函数
-//            printf("%s line %d : case DPID_T1_ED: = dp_send_t1_ed_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]: case DPID_T1_ED: = dp_send_t1_ed_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_t1_ed_handle(value, length, handle);
 //            break;
 //
 //        case DPID_T2_ST:            // 时间2开始处理函数
-//            printf("%s line %d :  case DPID_T2_ST = dp_send_t2_st_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_T2_ST = dp_send_t2_st_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_t2_st_handle(value, length, handle);
 //            break;
 //
 //        case DPID_T2_ED:            // 时间2结束处理函数
-//            printf("%s line %d :  case DPID_T2_ED = dp_send_t2_ed_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_T2_ED = dp_send_t2_ed_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_t2_ed_handle(value, length, handle);
 //            break;
 //
 //        case DPID_T3_ST:            // 时间3开始处理函数
-//            printf("%s line %d :  case DPID_T3_ST = dp_send_t3_st_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_T3_ST = dp_send_t3_st_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_t3_st_handle(value, length, handle);
 //            break;
 //
 //        case DPID_T3_ED:            // 时间3结束处理函数
-//            printf("%s line %d :  case DPID_T3_ED = dp_send_t3_ed_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_T3_ED = dp_send_t3_ed_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_t3_ed_handle(value, length, handle);
 //            break;
 //
 //        case DPID_TMR_SW:            // 定时开关处理函数
-//            printf("%s line %d :  case DPID_TMR_SW = dp_send_tmr_sw_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_TMR_SW = dp_send_tmr_sw_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_tmr_sw_handle(value, length, handle);
 //            break;
 //
 //        case DPID_WS_PROT_SW:            // 缺水保护开关处理函数
-//            printf("%s line %d :  case DPID_WS_PROT_SW = dp_send_ws_prot_sw_handle. \n", __FILE_NAME__,
+//            printf("%s[%d]:  case DPID_WS_PROT_SW = dp_send_ws_prot_sw_handle. \n", __FILE_NAME__,
 //                   __LINE__); //#j调试代码
 //            ret = dp_send_ws_prot_sw_handle(value, length, handle);
 //            break;
 //
 //        case DPID_AF_PROT_SW:            // 防冻保护开关处理函数
-//            printf("%s line %d : case DPID_AF_PROT_SW: = dp_send_af_prot_sw_handle. \n", __FILE_NAME__,
+//            printf("%s[%d]: case DPID_AF_PROT_SW: = dp_send_af_prot_sw_handle. \n", __FILE_NAME__,
 //                   __LINE__); //#j调试代码
 //            ret = dp_send_af_prot_sw_handle(value, length, handle);
 //            break;
 //
 //        case DPID_SYS_MD:            // 系统模式处理函数
-//            printf("%s line %d :  case DPID_SYS_MD = dp_send_sys_md_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_SYS_MD = dp_send_sys_md_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_sys_md_handle(value, length, handle);
 //            break;
 //
 //        case DPID_INTV_T:            // 间隔时间处理函数
-//            printf("%s line %d :  case DPID_INTV_T = dp_send_intv_t_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  case DPID_INTV_T = dp_send_intv_t_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_intv_t_handle(value, length, handle);
 //            break;
 //
 //        case DPID_WS_ST:            // 缺水报警处理函数
-//            printf("%s line %d :  DPID_WS_ST = dp_send_ws_al_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]:  DPID_WS_ST = dp_send_ws_al_handle.  \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_ws_al_handle(value, length, handle);
 //            break;
 //
 //        case DPID_LT_ST:            // 低温报警处理函数
-//            printf("%s line %d : DPID_LT_ST= dp_send_lt_al_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
+//            printf("%s[%d]: DPID_LT_ST= dp_send_lt_al_handle. \n", __FILE_NAME__, __LINE__); //#j调试代码
 //            ret = dp_send_lt_al_handle(value, length, handle);
 //            break;
 //
 //        default:                             //未知dpid处理
-//            printf("%s line %d : default = dpid error, in file !!! \n", __FILE_NAME__, __LINE__); //错误日志：提示
+//            printf("%s[%d]: default = dpid error, in file !!! \n", __FILE_NAME__, __LINE__); //错误日志：提示
 //            ret = ERROR;
 //            break;
 //    }
@@ -1785,12 +1706,11 @@ uint8_t dp_send_common_handle(uint8_t dpid, const uint8_t value[], uint16_t leng
 
         if (get_simple_circular_queue_front(&g_simple_cq, &cached_msgid)) {
             // 成功获取队头 msgid，打印调试信息
-            LOGD_DEBUG(TAG_SEND_MSG, "get_simple_circular_queue_front success, cached_msgid=%llu",
-                       cached_msgid);  //#j调试代码
+//            LOGD_DEBUG(TAG_SEND_MSG, "get_simple_circular_queue_front success, cached_msgid=%llu",cached_msgid);  //#j调试代码
         }
         //因为简单循环队列为空，所以 cached_msgid 仍然为 0
     }
-    LOGD_DEBUG(TAG_SEND_MSG, "started cached_msgid=%llu", cached_msgid); //#j调试代码
+//    LOGD_DEBUG(TAG_SEND_MSG, "started cached_msgid=%llu", cached_msgid); //#j调试代码
     // P2md-2、P4md-2、模组判断上报“交互类型”：模组根据cached_msgid是否为0，判断设备mcu上报的hex数据 是主动或响应；
     // ### 判定分界：主动 or 响应： 主动包括：属性上报、事件上报、属性设置响应、服务调用响应
 /*
@@ -2104,13 +2024,204 @@ uint8_t dp_send_common_handle(uint8_t dpid, const uint8_t value[], uint16_t leng
     if (ret == ERROR) {
         LOGE_DEBUG(TAG_SEND_MSG, "Send msg failed !!! , ret=%d", ret); //错误日志：提示
     }
-    LOGD_DEBUG(TAG_SEND_MSG, "the end cached_msgid=%llu", cached_msgid); //#j调试代码
+//    LOGD_DEBUG(TAG_SEND_MSG, "the end cached_msgid=%llu", cached_msgid); //#j调试代码
     return
             ret; // 返回处理结果
 }
 
-/*------------------   3 #J 以上为 ilpt2100 产品的所有DP点的处理函数-----------------------*/
+/* ---------- 3 #J 以上为 ilpt2100 产品的所有DP点的处理函数 ---------- */
+/* ---------- 4 以下为 运行时数据点单元表 相关函数 ---------- */
+/* 初始化 运行时数据点单元表  */
+void init_g_dp_entry() {
+    LOGD_DEBUG(TAG_PROT, "init_g_dp_entry started."); //#j调试代码
+    if (g_dp_entry_mutex == NULL) {
+        LOGE_DEBUG(TAG_PROT, "g_dp_entry_mutex is not initialized");
+        return;
+    }
 
+    xSemaphoreTake(g_dp_entry_mutex, portMAX_DELAY); // 加锁
+    for (int i = 0; i < g_dp_value_cnt; i++) {
+        g_dp_entry[i].dpid = g_dp_value[i].dpid;
+        g_dp_entry[i].is_recv = 0; // 初始化 is_recv 为 0，表示未接收
+        // 根据 dpid 在 g_dp_mapping 中查找对应的映射
+        const dp_mapping_t *mapping = get_dp_mapping_by_dpid(g_dp_entry[i].dpid);
+        if (mapping == NULL) {
+            g_dp_entry[i].len = 0; // 未知类型，长度设置为 0
+            continue;
+        }
+
+        char value_str[64] = {0}; //#j调试代码：用于存储格式化后的值字符串
+
+        // 动态处理 value 、length、type
+        switch (mapping->type) {
+            case DP_TYPE_RAW:
+                g_dp_entry[i].len = strlen((const char *) g_dp_value[i].value.raw_data); // 获取原始数据的长度
+                memcpy(g_dp_entry[i].value.raw_data, g_dp_value[i].value.raw_data, g_dp_entry[i].len); // 拷贝原始数据
+                g_dp_entry[i].value.raw_data = g_dp_value[i].value.raw_data; // 获取原始数据
+                g_dp_entry[i].type = DP_TYPE_RAW; // 设置类型为 DP_TYPE_RAW
+//                snprintf(value_str, sizeof(value_str), "%s", g_dp_entry[i].value.raw_data);//#j调试代码
+                break;
+
+            case DP_TYPE_BOOL:
+                g_dp_entry[i].len = 1; // 布尔类型长度固定为 1
+                g_dp_entry[i].value.bool_data = g_dp_value[i].value.bool_data; // 获取布尔值
+                g_dp_entry[i].type = DP_TYPE_BOOL; // 设置类型为 DP_TYPE_BOOL
+//                snprintf(value_str, sizeof(value_str), "%s", g_dp_entry[i].value.bool_data ? "true" : "false");//#j调试代码
+                break;
+
+            case DP_TYPE_VALUE:
+                g_dp_entry[i].len = 4;
+                g_dp_entry[i].value.value_data = g_dp_value[i].value.value_data;
+                g_dp_entry[i].type = DP_TYPE_VALUE; // 设置类型为 DP_TYPE_VALUE
+//                snprintf(value_str, sizeof(value_str), "%lu", g_dp_entry[i].value.value_data);//#j调试代码
+                break;
+
+            case DP_TYPE_STRING:
+                g_dp_entry[i].len = strlen((const char *) g_dp_entry[i].value.string_data);
+                strncpy((char *) g_dp_entry[i].value.string_data, (const char *) g_dp_value[i].value.string_data,
+                        g_dp_entry[i].len);
+                g_dp_entry[i].type = DP_TYPE_STRING; // 设置类型为 DP_TYPE_STRING
+//                snprintf(value_str, sizeof(value_str), "%s", g_dp_entry[i].value.string_data);//#j调试代码
+                break;
+
+            case DP_TYPE_ENUM:
+                g_dp_entry[i].len = 1;
+                g_dp_entry[i].value.enum_data = g_dp_value[i].value.enum_data;
+                g_dp_entry[i].type = DP_TYPE_ENUM; // 设置类型为 DP_TYPE_ENUM
+//                snprintf(value_str, sizeof(value_str), "%u", g_dp_entry[i].value.enum_data);//#j调试代码
+                break;
+
+            case DP_TYPE_BITMAP:
+                g_dp_entry[i].len = get_bitmap_cnt(g_dp_entry[i].value.bitmap_data);
+                g_dp_entry[i].value.bitmap_data = g_dp_value[i].value.bitmap_data;
+                g_dp_entry[i].type = DP_TYPE_BITMAP; // 设置类型为 DP_TYPE_BITMAP
+//                snprintf(value_str, sizeof(value_str), "%lu", g_dp_entry[i].value.bitmap_data);//#j调试代码
+                break;
+
+            default:
+                LOGW_DEBUG(TAG_PROT, "Unknown type for dpid %d", g_dp_entry[i].dpid); // 警告日志：提示
+                g_dp_entry[i].len = 0; // 未知类型，长度设置为 0
+                snprintf(value_str, sizeof(value_str), "unknown"); //#j调试代码
+        }
+
+//        // 打印日志
+//        LOGD_DEBUG(TAG_INFO,
+//                   "g_dp_entry[%d] dpid=%d, type=%d, length=%d, value=%s",
+//                   i,
+//                   g_dp_entry[i].dpid,
+//                   get_dp_type_by_dpid(g_dp_entry[i].dpid),
+//                   g_dp_entry[i].length,
+//                   value_str);
+    }
+    xSemaphoreGive(g_dp_entry_mutex); // 解锁
+//    print_g_dp_entry(); // #j 调试代码：打印 g_dp_entry 的内容
+}
+
+/* 根据 dpid 更新运行时数据点单元表中的值 */
+dp_entry_t *update_dp_entry_by_dpid(dp_entry_t *dp_entry) {
+    LOGD_DEBUG(TAG_PROT, "update_dp_entry_by_dpid started. dpid=%d", dp_entry->dpid); //#j调试代码
+    if (dp_entry == NULL) {
+        LOGE_DEBUG(TAG_PROT, "Input parameter is NULL");
+        return NULL;
+    }
+
+    xSemaphoreTake(g_dp_entry_mutex, portMAX_DELAY); // 加锁
+    for (int i = 0; i < G_DP_ENTRY_CNT; i++) {
+        if (g_dp_entry[i].dpid == dp_entry->dpid) {
+
+            // 检查运行时数据点的类型是否与传入的 dp_unit 类型一致
+            if (g_dp_entry[i].type != dp_entry->type) {
+                LOGE_DEBUG(TAG_PROT, "Type mismatch for dpid %d: expected %d, got %d", dp_entry->dpid,
+                           g_dp_entry[i].type, dp_entry->type);
+                xSemaphoreGive(g_dp_entry_mutex); // 解锁
+                return NULL;
+            }
+
+            // 检查运行时数据点的长度是否与传入的 dp_unit 长度一致
+            if (g_dp_entry[i].len != dp_entry->len) {
+                LOGE_DEBUG(TAG_PROT, "Length mismatch for dpid %d: expected %d, got %d", dp_entry->dpid,
+                           g_dp_entry[i].len, dp_entry->len);
+                xSemaphoreGive(g_dp_entry_mutex); // 解锁
+                return NULL;
+            }
+
+            // 根据类型更新值
+            switch (dp_entry->type) {
+                case DP_TYPE_RAW:
+                    memcpy(g_dp_entry[i].value.raw_data, dp_entry->value.raw_data, dp_entry->len);
+                    break;
+
+                case DP_TYPE_BOOL:
+                    g_dp_entry[i].value.bool_data = dp_entry->value.bool_data;
+                    break;
+
+                case DP_TYPE_VALUE:
+                    g_dp_entry[i].value.value_data = dp_entry->value.value_data;
+                    break;
+
+                case DP_TYPE_STRING:
+                    strncpy((char *) g_dp_entry[i].value.string_data, (const char *) dp_entry->value.string_data,
+                            dp_entry->len);
+                    break;
+
+                case DP_TYPE_ENUM:
+                    g_dp_entry[i].value.enum_data = dp_entry->value.enum_data;
+                    break;
+
+                case DP_TYPE_BITMAP:
+                    g_dp_entry[i].value.bitmap_data = dp_entry->value.bitmap_data;
+                    break;
+
+                default:
+                    LOGW_DEBUG(TAG_PROT, "Unknown type for dpid %d", dp_entry->dpid);
+                    g_dp_entry[i].len = 0;
+                    return NULL;
+            }
+            xSemaphoreGive(g_dp_entry_mutex); // 解锁
+            return &g_dp_entry[i];
+        }
+    }
+    xSemaphoreGive(g_dp_entry_mutex); // 解锁
+    return NULL;
+}
+
+/* 根据 dpid 查找其在 运行时数据点单元表 中的位置地址，用于获取其相关的所有数据 */
+dp_entry_t *get_dp_entry_by_dpid(uint8_t dpid, dp_entry_t *dp_entry, uint8_t dp_entry_cnt) {
+    LOGD_DEBUG(TAG_PROT, "get_dp_entry_by_dpid started. dpid=%d", dpid); //#j调试代码
+    if (g_dp_entry_mutex == NULL) {
+        LOGE_DEBUG(TAG_PROT, "g_dp_entry_mutex is not initialized");
+        return NULL;
+    }
+
+    xSemaphoreTake(g_dp_entry_mutex, portMAX_DELAY); // 加锁
+    for (int i = 0; i < dp_entry_cnt; i++) {
+        if (dp_entry[i].dpid == dpid) {
+            return &dp_entry[i]; // 返回指向运行时数据点单元表中与入参dpid匹配的 dp_entry_t 结构体的指针
+        }
+    }
+    xSemaphoreGive(g_dp_entry_mutex); // 解锁
+    return NULL; // 返回 NULL 表示未找到
+}
+
+/* 初始化 运行时数据点单元表 互斥锁 */
+utils_err_t init_g_dp_entry_mutex(void) {
+    // 检查是否已初始化（防止重复创建）
+    if (g_dp_entry_mutex != NULL) {
+        LOGW_DEBUG(TAG_TIMERS, "g_dp_entry_mutex already initialized");
+        return UTILS_OK;
+    }
+    g_dp_entry_mutex = xSemaphoreCreateMutex();
+
+    if (g_dp_entry_mutex == NULL) {
+        LOGE_DEBUG(TAG_TIMERS, "Failed to create g_dp_entry_mutex");
+        return UTILS_FAIL;
+    }
+
+    LOGI_DEBUG(TAG_TIMERS, "g_dp_entry_mutex created successfully");
+    return UTILS_OK;
+}
+
+/* ---------- 4 以上为 运行时数据点单元表 相关函数 ---------- */
 /******************************************************************************
                                 WARNING!!!
 此代码为SDK内部调用,请按照实际dp数据实现函数内部数据

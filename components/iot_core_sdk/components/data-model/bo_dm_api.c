@@ -261,32 +261,32 @@ void generate_uuid(char *uuid) {
 //
 ////    time = get_millisecond_timestamp();
 ////    core_global_alink_id_next(handle->sysdep, &msgid); // 生成自增消息ID
-////    printf("%s line %d : msgid = %llu  \n", __FILE_NAME__, __LINE__, msgid); //#j调试代码
+////    printf("%s[%d]: msgid = %llu  \n", __FILE_NAME__, __LINE__, msgid); //#j调试代码
 ////    msgid = msgid + time; // 生成上报云端的消息ID：确保消息唯一
-////    printf("%s line %d : msgid+time = %llu  \n", __FILE_NAME__, __LINE__, msgid); //#j调试代码
+////    printf("%s[%d]: msgid+time = %llu  \n", __FILE_NAME__, __LINE__, msgid); //#j调试代码
 //
 //    msgid = gen_unique_msgid(handle->sysdep); // 生成唯一消息ID
 //    core_uint642str(msgid, msgid_string, NULL); // 将消息 ID 转换为字符串格式
 //    core_uint642str(time, time_string, NULL); // 将时间戳转换为字符串格式
 //
-//    printf("%s line %d : msgid = %llu, Current time = %llu, data = %s \n", __FILE_NAME__, __LINE__, msgid, time,
+//    printf("%s[%d]: msgid = %llu, Current time = %llu, data = %s \n", __FILE_NAME__, __LINE__, msgid, time,
 //           data); //#j调试代码
 //
 //    _append_diag_data(handle, DM_DIAG_MSG_TYPE_REPORT, msgid);
-//    printf("%s line %d :  _append_diag_data finish !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
+//    printf("%s[%d]:  _append_diag_data finish !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
 //
 //    /*消息ID与DPID映射关系赋值*/
 //    cJSON *json = cJSON_Parse(data);
 //    if (json == NULL) {
-//        printf("%s line %d : JSON parsing failed !!! \n", __FILE_NAME__, __LINE__); //错误日志：提示
+//        printf("%s[%d]: JSON parsing failed !!! \n", __FILE_NAME__, __LINE__); //错误日志：提示
 //        return -1; // 解析失败，返回
 //    }
 //
-////    printf("%s line %d : dp name=%s\n", __FILE_NAME__, __LINE__, json->child->string); //#j调试代码
+////    printf("%s[%d]: dp name=%s\n", __FILE_NAME__, __LINE__, json->child->string); //#j调试代码
 //    dp_mapping = get_dp_mapping_by_key(json->child->string); //根据键名获取dpid
 //
 //    if (dp_mapping == NULL) {
-//        printf("%s line %d : get_dp_mapping_by_key failed!!!  \n", __FILE_NAME__, __LINE__); //错误日志：提示
+//        printf("%s[%d]: get_dp_mapping_by_key failed!!!  \n", __FILE_NAME__, __LINE__); //错误日志：提示
 //        return res;
 //    }
 //
@@ -296,15 +296,15 @@ void generate_uuid(char *uuid) {
 //    msgid_dpid_mapping.data = data;   //data写入消息ID、DPID与响应映射记录循环队列
 //    msgid_dpid_mapping.data_len = strlen(data);   //data_len写入消息ID、DPID与响应映射记录循环队列
 //
-//    printf("%s line %d :  data = %s  \n", __FILE_NAME__, __LINE__, data); //#j调试代码
+//    printf("%s[%d]:  data = %s  \n", __FILE_NAME__, __LINE__, data); //#j调试代码
 //
 //    //****   将数据保存到队列中（循环队列方案）*****
 //    res = add_circular_queue(&g_md_cq, &msgid_dpid_mapping);
 ////    monitor_circular_queue(&g_md_cq); //#j调试代码：打印添加队列的内容
 //
 //    if (res == false) {
-//        printf("%s line %d : 添加记录到循环队列 失败！！！  \n", __FILE_NAME__, __LINE__); //错误日志：提示
-////        printf("%s line %d :  add_circular_queue failed !!!  \n", __FILE_NAME__, __LINE__); //错误日志：提示
+//        printf("%s[%d]: 添加记录到循环队列 失败！！！  \n", __FILE_NAME__, __LINE__); //错误日志：提示
+////        printf("%s[%d]:  add_circular_queue failed !!!  \n", __FILE_NAME__, __LINE__); //错误日志：提示
 //    }
 //
 //    src[0] = msgid_string;
@@ -371,7 +371,7 @@ static int32_t _dm_send_blink_report(dm_handle_t *handle, const char *topic, cha
     core_uint642str(*p_msgid, msgid_string, NULL);
     core_uint642str(time, time_string, NULL);
 
-//    printf("%s line %d : msgid = %llu, Current time = %llu, data = %s \n", __FILE_NAME__, __LINE__, *msgid, time, data);  //#j调试代码
+//    printf("%s[%d]: msgid = %llu, Current time = %llu, data = %s \n", __FILE_NAME__, __LINE__, *msgid, time, data);  //#j调试代码
 
     _append_diag_data(handle, DM_DIAG_MSG_TYPE_REPORT, *p_msgid); //函数的作用是将诊断数据附加到诊断系统中。它根据消息类型 (msg_type) 和消息标识符 (msg_id) 生成诊断数据，并调用 core_diag 函数将这些数据记录到系统中。
 
@@ -427,7 +427,7 @@ _dm_send_blink_reply(dm_handle_t *handle, const char *topic, uint64_t msg_id, ui
     src[2] = code_string;;
     src[3] = data;
 
-    printf("%s line %d : code_string = %s  \n", __FILE_NAME__, __LINE__, code_string); //#j调试代码
+    printf("%s[%d]: code_string = %s  \n", __FILE_NAME__, __LINE__, code_string); //#j调试代码
 
     res = core_sprintf(handle->sysdep, &payload, BLINK_REPLY_FMT, src,
                        sizeof(src) / sizeof(char *), DATA_MODEL_MODULE_NAME);
@@ -475,7 +475,7 @@ static int32_t _dm_send_blink_reply_service(dm_handle_t *handle, const char *top
     if (res < 0) {
         return res;
     }
-    printf("%s line %d :  payload = %s  \n", __FILE_NAME__, __LINE__, data); //#j调试代码
+    printf("%s[%d]:  payload = %s  \n", __FILE_NAME__, __LINE__, data); //#j调试代码
 
     // 发布 MQTT 消息到指定主题
     res = aiot_mqtt_pub(handle->mqtt_handle, (char *) topic, (uint8_t *) payload,
@@ -717,7 +717,7 @@ static void _dm_recv_property_report_reply_handler(void *handle, const bo_mqtt_r
 }
 
 // 解析 属性设置-云端下发 下行消息：使用_dm_parse_blink_report函数解析（只有云端下发 下行消息才会使用_dm_parse_blink_report函数解析）
-// 解析 属性设置-云端下发 下行消息：写入&recv,，然后调用 core_sdk_esp32c3.c的mod_dm_recv_handler函数（默认消息处理函数）
+// 解析 属性设置-云端下发 下行消息：写入&recv,，然后调用 core_sdk.c的mod_dm_recv_handler函数（默认消息处理函数）
 static void _dm_recv_property_set_handler(void *handle, const bo_mqtt_recv_t *msg, void *userdata) {
     dm_handle_t *dm_handle = (dm_handle_t *) userdata;
     bo_dm_recv_t recv;
@@ -753,7 +753,7 @@ static void _dm_recv_property_set_handler(void *handle, const bo_mqtt_recv_t *ms
             break;
         }
         dm_handle->recv_handler(dm_handle, &recv,
-                                dm_handle->userdata); //调用 core_sdk_esp32c3.c的mod_dm_recv_handler函数（默认消息处理函数）
+                                dm_handle->userdata); //调用 core_sdk.c的mod_dm_recv_handler函数（默认消息处理函数）
 //        printf("dm_handle->recv_handler(dm_handle, &recv, dm_handle->userdata);\n"); //#j调试代码
     } while (0);
 
@@ -1027,7 +1027,7 @@ int32_t bo_sub_topic_mapping(void *mqtt_handle, void *dm_handle, const char *pro
 
 /* 向云端发送 业务消息 */
 int32_t bo_dm_send(void *handle, const bo_dm_msg_t *msg, uint64_t *msgid) {
-//    printf("%s line %d : bo_dm_send begin !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
+//    printf("%s[%d]: bo_dm_send begin !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
 //    LOGD_DEBUG("SEND_MSG","bo_dm_send started."); //#j调试代码
     dm_handle_t *dm_handle = (dm_handle_t *) handle;
     char *topic = NULL;
@@ -1056,14 +1056,14 @@ int32_t bo_dm_send(void *handle, const bo_dm_msg_t *msg, uint64_t *msgid) {
         return res;
     }
 
-//    printf("%s line %d : topic = %s \n", __FILE_NAME__, __LINE__, topic); //#j调试代码
+//    printf("%s[%d]: topic = %s \n", __FILE_NAME__, __LINE__, topic); //#j调试代码
 
     //2.执行：根据消息类型，调用该类型消息对应的发送函数
     res = g_dm_send_topic_mapping[msg->type].func(dm_handle, topic, msg, msgid);
 
     // 释放为 MQTT 主题字符串分配的内存
     dm_handle->sysdep->core_sysdep_free(topic);
-//    printf("%s line %d :   res = %ld \n", __FILE_NAME__, __LINE__, res); //#j调试代码
+//    printf("%s[%d]:   res = %ld \n", __FILE_NAME__, __LINE__, res); //#j调试代码
     return res;
 }
 

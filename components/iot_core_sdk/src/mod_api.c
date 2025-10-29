@@ -605,7 +605,7 @@ uint8_t mod_dp_value_download(uint8_t dpid, uint32_t value) {
     send_len = set_mod_uart_byte(send_len, value & 0xff);
 
     mod_uart_write_frame(DATA_QUERT_CMD, MCU_TX_VER, send_len);
-    printf("%s line %d : mod_dp_value_download finish. \n", __FILE_NAME__, __LINE__);//#j调试代码
+    printf("%s[%d]: mod_dp_value_download finish. \n", __FILE_NAME__, __LINE__);//#j调试代码
     return SUCCESS;
 }
 
@@ -683,7 +683,7 @@ uint8_t mod_dp_fault_download(uint8_t dpid, uint32_t value) {
 
 /* 多dp数据下发到设备mcu */
 uint16_t mod_multi_dp_download(dp_unit_t *dp_unit, uint8_t dp_count) {
-//    printf("%s line %d : mod_multi_dp_download start. \n", __FILE_NAME__, __LINE__);//#j调试代码
+//    printf("%s[%d]: mod_multi_dp_download start. \n", __FILE_NAME__, __LINE__);//#j调试代码
     //组装包含多个dpid的数据帧
     uint16_t send_len = 0;
 
@@ -746,7 +746,7 @@ uint16_t mod_multi_dp_download(dp_unit_t *dp_unit, uint8_t dp_count) {
 
             default:
                 // 处理未知类型
-                printf("%s line %d : dp type error. type=%d  \n", __FILE_NAME__, __LINE__, dp_unit[i].type);//错误日志：提示
+                printf("%s[%d]: dp type error. type=%d  \n", __FILE_NAME__, __LINE__, dp_unit[i].type);//错误日志：提示
                 return ERROR;
                 break;
         }
@@ -1094,8 +1094,7 @@ void mod_uart_service(void *handle) {
     if (rx_in > 0) {
         my_memcpy((char *) mod_data_process_buf, (const char *) mod_data_process_buf + offset, rx_in);
     }
-//    printf("%s line %d rx_in=%d\n", __FILE_NAME__, __LINE__, rx_in);
-    LOGD_DEBUG(TAG_UART, " rx_in=%d", rx_in);//#j调试代码
+//    LOGD_DEBUG(TAG_UART, " rx_in=%d", rx_in);//#j调试代码
 }
 
 /**
@@ -1132,14 +1131,14 @@ utils_err_t reset_dynamic(EventGroupHandle_t event_group) {
 
 /* ---------- 1.1 以下为 单通信模组 API 相关函数 ----------  */
 
-/* #API 通信(1/2 发送)：单通信模组 DP上报处理函数  */
+/* #API：通信(1/2 发送)：单通信模组 DP上报处理函数  */
 /* 说明：
  *  dp_data_set_t *dp_data_set : 包含dp_unit 指针 和 dp_cnt 数量，而 dp_unit 指向包含多个数据点的结构体指针
  *  遍历处理每个数据点，根据数据点类型构造数据，并调用dp_send_common_handle上报数据
  *  不是批量上报，而是循环上报，当前函数处理方式为：一个dp点调用一次dp_send_common_handle进行上报
  * */
 uint8_t mod_dp_send_common_handle(dp_data_set_t *dp_data_set, void *handle) {
-    LOGD_DEBUG(TAG_G, "mod_dp_send_common_handle started, count=%d", dp_data_set->dp_unit_cnt); //#j调试代码
+    LOGD_DEBUG(TAG_API, "mod_dp_send_common_handle started, count=%d", dp_data_set->dp_unit_cnt); //#j调试代码
     uint8_t ret = 0;
     // 静态缓冲区，避免频繁分配和释放栈空间
 //    static uint8_t value[256];
@@ -1166,7 +1165,7 @@ uint8_t mod_dp_send_common_handle(dp_data_set_t *dp_data_set, void *handle) {
 
         // 检查当前数据点有效性
         if (dp_data_set_cache.dp_unit[i].dpid == 0) {
-            LOGE_DEBUG(TAG_G, "Invalid dpid at index %d", i);
+            LOGE_DEBUG(TAG_API, "Invalid dpid at index %d", i);
             continue;
         }
 
@@ -1215,42 +1214,72 @@ uint8_t mod_dp_send_common_handle(dp_data_set_t *dp_data_set, void *handle) {
                 break;
 
             default:
-                LOGE_DEBUG(TAG_G, "unknown dp func_type !!! . func_type=%d", type);
+                LOGE_DEBUG(TAG_API, "unknown dp func_type !!! . func_type=%d", type);
                 continue;
         }
 
         // 调用dp_send_common_handle上报数据，执行完成后dp_unit的值会被清空
         ret = dp_send_common_handle(dp_data_set_cache.dp_unit[i].dpid, value, length, handle);
         if (ret == 0) {
-            LOGE_DEBUG(TAG_G, "dp_send_common_handle failed for dpid=%d", cache_dpid);
+            LOGE_DEBUG(TAG_API, "dp_send_common_handle failed for dpid=%d", cache_dpid);
             break;  //错误日志：发生错误时退出循环
         }
 //        vTaskDelay(pdMS_TO_TICKS(50));   //延时50毫秒
-        LOGI_DEBUG(TAG_G, "dp_send_common_handle success for dpid=%d \n", cache_dpid); //#j调试代码
+        LOGI_DEBUG(TAG_API, "dp_send_common_handle success for dpid=%d \n", cache_dpid); //#j调试代码
     }
 
-    LOGD_DEBUG(TAG_G, "free_mem_dp_unit_contig_pool start"); //#j调试代码
+//    LOGD_DEBUG(TAG_API, "free_mem_dp_unit_contig_pool start"); //#j调试代码
     free_mem_dp_unit_contig_pool(dp_data_set_cache.dp_unit, dp_data_set_cache.dp_unit_cnt);
-    LOGD_DEBUG(TAG_G, "free_mem_dp_unit_contig_pool done"); //#j调试代码
+//    LOGD_DEBUG(TAG_API, "free_mem_dp_unit_contig_pool done"); //#j调试代码
     return ret;
 }
 
-
-
- /* 重置wifii ，进入blufi配网模式  */
-uint8_t  mod_blufi_wifi_reset_handle(void) {
-    uint8_t  ret = 0;
+/* #API：重置wifii ，进入blufi配网模式  */
+uint8_t mod_blufi_wifi_reset_handle(void) {
+    LOGD_DEBUG(TAG_API, "mod_blufi_wifi_reset_handle started, blufi_start_bit=%d", BLUFI_START_BIT); //#j调试代码
+    uint8_t ret = 0;
     xEventGroupSetBits(s_func_evt_grp, BLUFI_START_BIT);
-    g_blufi_states = TRUE; //蓝牙配网状态 ，false: blufi已关闭 true:blufi配网进行中
+//    g_blufi_states = TRUE; //蓝牙配网状态 ，false: blufi已关闭 true:blufi配网进行中
 
     if (ESP_OK == send_net_status_to_queue(WIFI_FAST_PROVISIONING)) //发送网络状态触发的队列消息
     {
 //        mod_uart_write_frame(WIFI_RESET_CMD, MCU_TX_VER, 0); //发送重置wifi成功，模组进入BLUFI配网状态
-        ret=1; //成功
+        ret = 1; //成功
     } else {
         ESP_LOGE(TAG_UART, "send_net_status_to_queue failed"); //错误日志：提示
     }
-    return ret  ;
+    return ret;
+}
+
+/* #API：更新 运行时数据点单元表中 数据点的数值*/
+void mod_update_dp_entry_by_dds(dp_data_set_t *dp_data_set) {
+    LOGD_DEBUG(TAG_API, "mod_update_dp_entry_by_dds started, count=%d", dp_data_set->dp_unit_cnt); //#j调试代码
+    if (dp_data_set == NULL || dp_data_set->dp_unit_cnt == 0) {
+        return;
+    }
+
+    for (uint8_t i = 0; i < dp_data_set->dp_unit_cnt; i++) {
+        // 调用更新函数
+        update_dp_entry_by_dpid((dp_entry_t *) &dp_data_set->dp_unit[i]);
+//        LOGD_DEBUG(TAG_API, "mod_update_dp_entry_by_dds dpid=%d done", dp_data_set->dp_unit[i].dpid); //#j调试代码
+    }
+}
+
+/* #API：获取运行时数据点单元表中指定 DPID 的数据点单元 */
+dp_entry_t mod_get_dp_entry_by_dpid(uint8_t dpid) {
+    LOGD_DEBUG(TAG_API, "mod_get_dp_entry_by_dpid started, dpid=%d", dpid); //#j调试代码
+    dp_entry_t empty_entry = {0}; // 定义一个空的 dp_entry_t 作为默认返回值
+
+    if (dpid == 0) {
+        return empty_entry; // 如果 dpid 为 0，返回空的 dp_entry_t
+    }
+
+    dp_entry_t *dp_entry = get_dp_entry_by_dpid(dpid, g_dp_entry, g_dp_entry_cnt); // 获取运行时数据点单元表
+    if (dp_entry != NULL) {
+        return *dp_entry; // 返回副本数据
+    } else {
+        return empty_entry; // 如果未找到，返回空的 dp_entry_t
+    }
 }
 
 /* ---------- 1.1 以上为 单通信模组 API 相关函数 ----------  */

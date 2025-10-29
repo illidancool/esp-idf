@@ -280,7 +280,7 @@ static int32_t _core_sysdep_network_connect(char *host, uint16_t port, int famil
     }
 
     if (res < 0) {
-        printf("fail to establish tcp\n");
+        printf("fail to establish tcp, res=%ld\n",res);
     } else {
         printf("success to establish tcp, fd=%d\n", *fd_out);
         struct sockaddr_in loc_addr;

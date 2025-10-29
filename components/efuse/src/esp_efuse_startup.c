@@ -31,6 +31,7 @@ ESP_SYSTEM_INIT_FN(init_efuse_check, CORE, BIT(0), 1)
 {
     // (Only for C3): We check if the efuse BLOCK0 has certain coding errors then reset the chip.
     if (esp_efuse_check_errors() != ESP_OK) {
+      printf("%s line %d, efuse BLOCK0 has certain coding errors, chip will reset\n", __FUNCTION__, __LINE__);
         esp_restart();
     }
     return ESP_OK;

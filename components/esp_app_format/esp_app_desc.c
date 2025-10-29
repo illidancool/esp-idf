@@ -21,7 +21,8 @@ const __attribute__((weak)) __attribute__((section(".rodata_desc")))  esp_app_de
     .magic_word = ESP_APP_DESC_MAGIC_WORD,
 #ifdef CONFIG_APP_EXCLUDE_PROJECT_VER_VAR
 //    .version = FIRMWARE_VERSION,
-    .version = "0.0.0.0011", // FIRMWARE_VERSION,固件版本号，用于OTA升级
+// FIRMWARE_VERSION,固件版本号，用于OTA升级
+    .version = "0.0.0.0020",
 //    .version = "1.0.0.0000", // FIRMWARE_VERSION,固件版本号，用于OTA升级
 #else
     .version = PROJECT_VER,

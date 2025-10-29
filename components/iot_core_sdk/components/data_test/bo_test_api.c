@@ -148,7 +148,7 @@ static int32_t _test_send_blink_report(dm_handle_t *handle, const char *topic, c
     core_uint642str(*msgid, msgid_string, NULL);
     core_uint642str(time, time_string, NULL);
 
-    printf("%s line %d : [TEST] msgid = %llu, Current time = %llu, data = %s \n", __FILE_NAME__, __LINE__, *msgid, time,
+    printf("%s[%d]: [TEST] msgid = %llu, Current time = %llu, data = %s \n", __FILE_NAME__, __LINE__, *msgid, time,
            data);
 
     // 添加诊断数据
@@ -230,7 +230,7 @@ static void _test_recv_wifi_test_result_report_reply_handler(void *handle, const
 
 /* 向云端发送 测试消息 */
 int32_t bo_test_send(void *handle, const bo_test_msg_t *msg, uint64_t *msgid) {
-    printf("%s line %d : bo_test_send begin !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
+    printf("%s[%d]: bo_test_send begin !!!  \n", __FILE_NAME__, __LINE__); //#j调试代码
     dm_handle_t *dm_handle = (dm_handle_t *) handle;
     char *topic = NULL;
     int32_t res = STATE_SUCCESS;
@@ -258,13 +258,13 @@ int32_t bo_test_send(void *handle, const bo_test_msg_t *msg, uint64_t *msgid) {
         return res;
     }
 
-    printf("%s line %d : topic = %s \n", __FILE_NAME__, __LINE__, topic); //#j调试代码
+    printf("%s[%d]: topic = %s \n", __FILE_NAME__, __LINE__, topic); //#j调试代码
 
     //2.执行：根据消息类型，调用该类型消息对应的发送函数
     res = g_test_send_topic_mapping[msg->type].func(dm_handle, topic, (const bo_dm_msg_t *) msg, msgid);
 
     // 释放为 MQTT 主题字符串分配的内存
     dm_handle->sysdep->core_sysdep_free(topic);
-    printf("%s line %d :   res = %ld \n", __FILE_NAME__, __LINE__, res); //#j调试代码
+    printf("%s[%d]:   res = %ld \n", __FILE_NAME__, __LINE__, res); //#j调试代码
     return res;
 }

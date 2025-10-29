@@ -439,7 +439,7 @@ esp_err_t esp_wifi_restore(void);
 esp_err_t esp_wifi_connect(void);
 
 /**
-  * @brief     Disconnect WiFi station from the AP.
+  * @brief     Disconnect WiFi station from the AP. 断开 WiFi 站点与接入点的连接
   *
   * @return
   *    - ESP_OK: succeed

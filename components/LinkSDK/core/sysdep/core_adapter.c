@@ -302,6 +302,7 @@ int32_t _tls_network_establish(void *handle)
 //    mbedtls_ssl_conf_min_tls_version(&adapter_handle->mbedtls.ssl_config, MBEDTLS_SSL_MAJOR_VERSION_3 ,
 //                                 MBEDTLS_SSL_MINOR_VERSION_3);
 
+    //#j添加：替换LinkSDK原始代码 MBEDTLS_SSL_MAJOR_VERSION_3
     mbedtls_ssl_conf_min_tls_version(&adapter_handle->mbedtls.ssl_config, MBEDTLS_SSL_VERSION_TLS1_2);
     mbedtls_ssl_conf_max_tls_version(&adapter_handle->mbedtls.ssl_config, MBEDTLS_SSL_VERSION_TLS1_2);
 
@@ -309,10 +310,6 @@ int32_t _tls_network_establish(void *handle)
                          (int (*)(void *, unsigned char *, size_t)) _core_mbedtls_random, NULL);
     mbedtls_ssl_conf_dbg(&adapter_handle->mbedtls.ssl_config,
                          (void (*)(void *, int, const char *, int, const char *)) _core_mbedtls_debug, stdout);
-//    mbedtls_ssl_conf_rng(&adapter_handle->mbedtls.ssl_config,
-//                         (int (*)(void *, unsigned char *, size_t)) _core_mbedtls_random, NULL);
-//    mbedtls_ssl_conf_dbg(&adapter_handle->mbedtls.ssl_config,
-//                         (void (*)(void *, int, const char *, int, const char *)) _core_mbedtls_debug, stdout);
 
     if (adapter_handle->cred->option == BO_SYSDEP_NETWORK_CRED_SVRCERT_CA) {
         if (adapter_handle->cred->x509_server_cert == NULL && adapter_handle->cred->x509_server_cert_len == 0) {

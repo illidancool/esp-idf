@@ -76,21 +76,11 @@
 #define         VOICE_AWAKEN_TEST_CMD                   0x64                            //语音模组唤醒产测
 #define         VOICE_EXTEND_FUN_CMD                      0x65                             //语音模组扩展功能
 #define         MOD_OTA_START_CMD                          0x80                             //模组固件升级检测
+
 #define         MOD_PROPERTY_RPT_CMD                   0x81                             //模组测试1
 #define         MOD_GEN_QUERT_CMD                          0x82                             //生成 命令下发 hex数据
 #define         MOD_RST_CMD                                         0x83                             //重启模组
-#define         MOD_DP_VALUE_PRINTF_CMD              0x84                             //打印 g_dm_dp_value 数组中的数据
-#define         MOD_TEST_MCU_5_PROP_RPT_CMD     0x85                            //MCU/SOC+通信模组 属性上报 5属性
-#define         MOD_TEST_MCU_19_PROP_RPT_CMD   0x86                            //MCU/SOC+通信模组 属性上报 19属性
-#define         MOD_TEST_MOD_5_PROP_RPT_CMD     0x87                            //单通信模组 属性上报 5属性
-#define         MOD_API_RESET_DYNAMIC_CMD           0x88                            //重置动态注册
-#define         MOD_TEST_MOD_1_PROP_RPT_CMD      0x89                           //单通信模组 属性上报 1属性
-#define          MOD_TEST_MOD_1_EVT_RPT_CMD         0x8A                           //单通信模组 事件上报 1事件
-#define          MOD_TEST_MOD_2_EVT_RPT_CMD          0x8B                          //单通信模组 事件上报 2事件
-#define          MOD_TEST_MOD_5_EVT_RPT_CMD          0x8C                          //单通信模组 事件上报 5事件
-#define          MOD_TEST_MOD_2_EVT_PROP_RPT_CMD 0x8D                       //单通信模组 事件+属性上报 1事件+1属性
-
-#define         MOD_TEST_MOD_WIFI_RESET_CMD        0xC8                             //单通信模组  重置wifi
+#define         MOD_TEST_CMD                                          0xA0                             //测试功能命令
 
 //=============================================================================
 #define MCU_RX_VER                  0x00                                            //模组发送帧协议版本号

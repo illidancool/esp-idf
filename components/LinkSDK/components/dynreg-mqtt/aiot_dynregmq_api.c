@@ -5,6 +5,7 @@
  * @copyright Copyright (C) 2015-2018 Alibaba Group Holding Limited
  *
  */
+#include <stdio.h>
 #include "dynregmq_private.h"
 
 #include "core_string.h"
@@ -412,6 +413,7 @@ int32_t aiot_dynregmq_send_request(void *handle)
 
     /* setup auth_type */
     auth_type = (dynregmq_handle->flag_nowhitelist) ? "regnwl" : "register";
+//    printf("%s line %d :auth_type  =%s\n",__FILE_NAME__, __LINE__, auth_type); //#j调试代码
 
     /* generate random string */
     dynregmq_handle->sysdep->core_sysdep_rand((uint8_t *)&random_num, 4);
@@ -480,6 +482,7 @@ int32_t aiot_dynregmq_send_request(void *handle)
     }
 
     res = aiot_mqtt_connect(dynregmq_handle->mqtt_handle);
+//    printf("%s line %d : aiot_mqtt_connect res =%ld\n",__FILE_NAME__, __LINE__,res); //#j调试代码
     if (res < STATE_SUCCESS) {
         aiot_mqtt_deinit(&dynregmq_handle->mqtt_handle);
     }

@@ -12,11 +12,11 @@ static void _core_diag_default_callback(void *diag_handle, uint64_t timestamp, i
 //    printf("Timestamp: %llu\n", timestamp);
 //    printf("Code: %ld\n", code);
 //    printf("Data Length: %lu\n", data_len);
-//    printf("%s line %d : Timestamp = %llu, Code = %ld, Data Length = %lu\n", __FILE_NAME__, __LINE__, timestamp, code, data_len);
+//    printf("%s[%d]: Timestamp = %llu, Code = %ld, Data Length = %lu\n", __FILE_NAME__, __LINE__, timestamp, code, data_len);
 
     // 打印数据内容
     if (data != NULL && data_len > 0) {
-//        printf("%s line %d : Data: ", __FILE_NAME__, __LINE__);
+//        printf("%s[%d]: Data: ", __FILE_NAME__, __LINE__);
         for (uint32_t i = 0; i < data_len; i++) {
             printf("%02x ", data[i]);
         }

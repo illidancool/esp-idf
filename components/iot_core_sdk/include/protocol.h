@@ -28,6 +28,7 @@
                        1:修改产品信息
 ******************************************************************************/
 //#include "utils.h"
+#include "utils_err.h"
 
 #define PRODUCT_KEY "k0oobD9GwSa"    //开发平台创建产品后生成的16位字符产品唯一标识
 
@@ -248,7 +249,7 @@ BLE_test_result内部有#err提示,完成函数后请删除该#err
 ******************************************************************************/
 //#define         BLE_RELATED_FUNCTION_ENABLE            //开启蓝牙相关功能
 
-/* ---------- 以下为 DPID 宏定义- ----------  */
+/* ---------- 以下为 DPID 宏定义 ---------- */
 //水泵状态(可下发可上报)
 //备注:
 #define DPID_PMP_ST 1
@@ -391,11 +392,11 @@ BLE_test_result内部有#err提示,完成函数后请删除该#err
 #define RLY_TIMEOUT_SECONDS  10  // 响应超时时间，单位：秒，默认60秒
 /* ---------- 以上为 参数 宏定义 ----------  */
 
-/* --- 1 以下为 数据传输类型 宏定义 ---  */
+/* ---------- 0 以下为 数据传输类型 宏定义 ---------- */
 #define DP_TRANSFER_TYPE_RW  0  // 可下发可上报
 #define DP_TRANSFER_TYPE_RO  1  // 仅上报
 #define DP_TRANSFER_TYPE_WO  2  // 仅下发
-/* --- 1 以上为 数据传输类型 宏定义 ---  */
+/* ---------- 以上为 数据传输类型 宏定义 ---------- */
 /*----------------------------------------------------------------------*/
 /**
  * @brief  数据点映射表结构体
@@ -424,7 +425,7 @@ typedef struct {
 } dp_value_t;
 
 /**
- * @brief  运行时数据点数值结构体
+ * @brief  运行时数据点单元结构体
  */
 //typedef struct {
 //    uint8_t dpid;            /* 数据点ID，唯一标识一个数据点 */
@@ -437,11 +438,11 @@ typedef struct {
 //        uint8_t *string_data;  // 字符串类型数据点的值，指向字符串的指针
 //        uint8_t *raw_data;     // 原始数据类型数据点的值，指向原始数据的指针
 //    } value;               // 数据点的值，根据类型选择对应的字段
-//} dm_dp_value_t;
+//} dp_entry_t;
 
 /**
- * @brief  运行时数据点数值结构体
- * 与dp_unit_t相同，程序中可以直接强制转换为dp_unit_t类型使用
+ * @brief  运行时数据点单元结构体
+ * 与 dp_unit_t 相同，程序中可以直接强制转换为 dp_unit_t 类型使用
  */
 typedef struct {
     uint8_t dpid;          // 数据点 ID，唯一标识一个数据点
@@ -456,7 +457,7 @@ typedef struct {
         uint8_t *raw_data;     // 原始数据类型数据点的值，指向原始数据的指针
     } value;               // 数据点的值，根据类型选择对应的字段
     uint8_t is_recv;       // 数据接收标志，0 表示未接收，1 表示已接收
-} dm_dp_value_t;
+} dp_entry_t;
 
 //暂不使用，此结构体可能有误，后续使用时再修改
 typedef struct {
@@ -474,59 +475,60 @@ typedef struct {
 } code_dp_mapping_t;
 
 extern const dp_mapping_t g_dp_mapping[];// 声明全局“数据点映射表”，存储所有数据点的映射关系数据
-extern const int32_t g_dp_mapping_cnt;// 声明全局“数据点映射表”的元素数量，表示“数据点映射表”中数据点的总数
+extern const uint8_t g_dp_mapping_cnt;// 声明全局“数据点映射表”的元素数量，表示“数据点映射表”中数据点的总数
 extern const dp_value_t g_dp_value[]; // 声明全局“数据点值数组”，存储所有数据点的值数据
-extern const int32_t g_dp_value_cnt; // 声明全局“数据点值数组”的元素数量，表示数据点值数组中数据点的总数
+extern const uint8_t g_dp_value_cnt; // 声明全局“数据点值数组”的元素数量，表示数据点值数组中数据点的总数
 extern const code_dp_mapping_t g_event_dp_mapping[];// 声明全局“事件标识符 - 数据点数组映射表”，存储事件与数据点数组的映射关系数据
 extern const uint8_t g_event_dp_mapping_cnt;// 声明全局“事件标识符 - 数据点数组映射表” 中元素数量，表示“事件标识符 - 数据点数组映射表” 中事件的总数
 extern const code_dp_mapping_t g_service_dp_mapping[];// 声明全局“服务标识符 - 数据点数组映射表”，存储服务与数据点数组的映射关系数据
 extern const uint8_t g_service_dp_mapping_cnt;// 声明全局“服务标识符 - 数据点数组映射表”中元素数量，表示“服务标识符 - 数据点数组映射表”中服务的总数
-extern dm_dp_value_t g_dm_dp_value[]; // 声明全局变量，运行时数据点数值表（全局变量）,存储所有数据点的运行时值数据
+extern dp_entry_t g_dp_entry[]; // 声明全局变量，运行时数据点单元表（全局变量）,存储所有数据点的运行时值数据
+extern const uint8_t g_dp_entry_cnt; // 声明全局变量，运行时数据点单元表的元素数量，表示运行时数据点单元表中数据点的总数
 
-/* --- 1 以下为 测试专用代码  ---  */
-/* --- 1.1 以下为 混合  数据点 的 “运行时数据点数值表“ ---  */
-extern   dm_dp_value_t all_28_ddv[]; // 声明全局变量， 所有 运行时数据点数值表（全局变量）
-extern const uint8_t  all_28_ddv_cnt; // 声明全局变量， 运行时数据点数值表 的元素数量，表示 运行时数据点数值表 中元素数量
+/* ---------- 1 以下为 测试专用代码 ---------- */
+/* ---------- 1.1 以下为 混合  数据点 的 “运行时数据点单元表“ ---------- */
+extern   dp_entry_t all_28_de[]; // 声明全局变量， 所有 运行时数据点单元表（全局变量）
+extern const uint8_t  all_28_de_cnt; // 声明全局变量， 运行时数据点单元表 的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern  dm_dp_value_t prop_svr_evt_20_ddv[]; // 声明全局变量，测试用的20个 运行时数据点数值表（全局变量）
-extern const uint8_t  prop_svr_evt_20_ddv_cnt; // 声明全局变量，测试用的20个 运行时数据点数值表 的元素数量，表示 运行时数据点数值表 中元素数量
-/* --- 1.1 以上为 混合  数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1.2 以下为 服务标识属性  数据点 的 “运行时数据点数值表“ ---  */
-extern dm_dp_value_t  svr_1_ddv[]; // 声明全局变量，测试用的1个服务标识 运行时数据点数值表（全局变量）
-extern const uint8_t   svr_1_ddv_cnt; // 声明全局变量，测试用的1个服务标识 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+extern  dp_entry_t prop_svr_evt_20_de[]; // 声明全局变量，测试用的20个 运行时数据点单元表（全局变量）
+extern const uint8_t  prop_svr_evt_20_de_cnt; // 声明全局变量，测试用的20个 运行时数据点单元表 的元素数量，表示 运行时数据点单元表 中元素数量
+/* ---------- 1.1 以上为 混合  数据点 的 “运行时数据点单元表“ ---------- */
+/* ---------- 1.2 以下为 服务标识属性  数据点 的 “运行时数据点单元表“ ---------- */
+extern dp_entry_t  svr_1_de[]; // 声明全局变量，测试用的1个服务标识 运行时数据点单元表（全局变量）
+extern const uint8_t   svr_1_de_cnt; // 声明全局变量，测试用的1个服务标识 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern dm_dp_value_t svr_2_ddv[]; // 声明全局变量，测试用的3个服务标识 运行时数据点数值表（全局变量）
-extern const uint8_t  svr_2_ddv_cnt; // 声明全局变量，测试用的3个服务标识 运行时数据点数值表 的元素数量，表示 运行时数据点数值表 中元素数量
-/* --- 1.2 以上为 服务标识属性  数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1.3 以下为 属性  数据点 的 “运行时数据点数值表“ ---  */
-extern  dm_dp_value_t  prop_1_ddv[]; // 声明全局变量，测试用的1个属性 运行时数据点数值表（全局变量）
-extern const uint8_t   prop_1_ddv_cnt; // 声明全局变量，测试用的1个属性 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+extern dp_entry_t svr_2_de[]; // 声明全局变量，测试用的3个服务标识 运行时数据点单元表（全局变量）
+extern const uint8_t  svr_2_de_cnt; // 声明全局变量，测试用的3个服务标识 运行时数据点单元表 的元素数量，表示 运行时数据点单元表 中元素数量
+/* ---------- 1.2 以上为 服务标识属性  数据点 的 “运行时数据点单元表“ ---------- */
+/* ---------- 1.3 以下为 属性  数据点 的 “运行时数据点单元表“ ---------- */
+extern  dp_entry_t  prop_1_de[]; // 声明全局变量，测试用的1个属性 运行时数据点单元表（全局变量）
+extern const uint8_t   prop_1_de_cnt; // 声明全局变量，测试用的1个属性 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern dm_dp_value_t prop_5_ddv[]; // 声明全局变量，测试用的5个属性 运行时数据点数值表（全局变量）
-extern const uint8_t  prop_5_ddv_cnt; // 声明全局变量，测试用的5个属性 运行时数据点数值表 的元素数量，表示 运行时数据点数值表 中元素数量
+extern dp_entry_t prop_5_de[]; // 声明全局变量，测试用的5个属性 运行时数据点单元表（全局变量）
+extern const uint8_t  prop_5_de_cnt; // 声明全局变量，测试用的5个属性 运行时数据点单元表 的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern dm_dp_value_t prop_10_ddv[]; // 声明全局变量，测试用的属性 运行时数据点数值表（全局变量）
-extern const uint8_t  prop_10_ddv_cnt; // 声明全局变量，测试用的属性 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+extern dp_entry_t prop_10_de[]; // 声明全局变量，测试用的属性 运行时数据点单元表（全局变量）
+extern const uint8_t  prop_10_de_cnt; // 声明全局变量，测试用的属性 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern  dm_dp_value_t prop_19_ddv[]; // 声明全局变量，测试用的属性 运行时数据点数值表（全局变量）
-extern const uint8_t  prop_19_ddv_cnt; // 声明全局变量，测试用的属性 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+extern  dp_entry_t prop_19_de[]; // 声明全局变量，测试用的属性 运行时数据点单元表（全局变量）
+extern const uint8_t  prop_19_de_cnt; // 声明全局变量，测试用的属性 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-/* --- 1.3 以上为 属性  数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1.4 以下为 事件标识属性 数据点 的 “运行时数据点数值表“ ---  */
-extern dm_dp_value_t evt_1_ddv[]; // 声明全局变量，测试用的1个事件标识 运行时数据点数值表（全局变量）
-extern const uint8_t  evt_1_ddv_cnt; // 声明全局变量，测试用的1个事件标识 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+/* ---------- 1.3 以上为 属性  数据点 的 “运行时数据点单元表“ ---------- */
+/* ---------- 1.4 以下为 事件标识属性 数据点 的 “运行时数据点单元表“ ---------- */
+extern dp_entry_t evt_1_de[]; // 声明全局变量，测试用的1个事件标识 运行时数据点单元表（全局变量）
+extern const uint8_t  evt_1_de_cnt; // 声明全局变量，测试用的1个事件标识 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern dm_dp_value_t evt_2_ddv[]; // 声明全局变量，测试用的2个事件标识 运行时数据点数值表（全局变量）
-extern const uint8_t  evt_2_ddv_cnt; // 声明全局变量，测试用的2个事件标识 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+extern dp_entry_t evt_2_de[]; // 声明全局变量，测试用的2个事件标识 运行时数据点单元表（全局变量）
+extern const uint8_t  evt_2_de_cnt; // 声明全局变量，测试用的2个事件标识 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern dm_dp_value_t evt_5_ddv[]; // 声明全局变量，测试用的5个事件标识 运行时数据点数值表（全局变量）
-extern const uint8_t  evt_5_ddv_cnt; // 声明全局变量，测试用的5个事件标识 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+extern dp_entry_t evt_5_de[]; // 声明全局变量，测试用的5个事件标识 运行时数据点单元表（全局变量）
+extern const uint8_t  evt_5_de_cnt; // 声明全局变量，测试用的5个事件标识 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-extern dm_dp_value_t evt_prop_2_ddv[]; // 声明全局变量，测试用的1个事件标识+1属性 运行时数据点数值表（全局变量）
-extern const uint8_t  evt_prop_2_ddv_cnt; // 声明全局变量，测试用的1个事件标识+1属性 运行时数据点数值表的元素数量，表示 运行时数据点数值表 中元素数量
+extern dp_entry_t evt_prop_2_de[]; // 声明全局变量，测试用的1个事件标识+1属性 运行时数据点单元表（全局变量）
+extern const uint8_t  evt_prop_2_de_cnt; // 声明全局变量，测试用的1个事件标识+1属性 运行时数据点单元表的元素数量，表示 运行时数据点单元表 中元素数量
 
-/* --- 1.4 以上为 事件标识属性 数据点 的 “运行时数据点数值表“ ---  */
-/* --- 1 以上为 测试专用代码  ---  */
+/* ---------- 1.4 以上为 事件标识属性 数据点 的 “运行时数据点单元表“ ---------- */
+/* ---------- 1 以上为 测试专用代码 ---------- */
 
 /**
  * @brief  串口发送数据
@@ -535,69 +537,15 @@ extern const uint8_t  evt_prop_2_ddv_cnt; // 声明全局变量，测试用的1�
  */
 void uart_transmit_output(unsigned char value);
 
-/*------------------   2 以下DP操作的相关函数 -----------------------*/
+/* ---------- 2 以下DP操作的相关函数 ---------- */
 
 /**
- * @brief  系统所有dp点信息上传,实现APP和muc数据同步
+ * @brief   属性上报 所有数据点 实现APP和设备数据同步（ 仅在使用“单通信模组”实现功能时使用，如果使用“MCU/SOC+通信模组”方式，此函数功能由 设备mcu 实现）
  * @param  Null
  * @return Null
- * @note   MCU必须实现该函数内数据上报功能
+ * @note
  */
 void all_property_report(void *handle);
-
-#if SINGLE_DP_HANDLE_ENABLE
-/**
- * @brief  dp下发处理函数
- * @param[in] {dpid} dpid 序号
- * @param[in] {value} dp数据缓冲区地址
- * @param[in] {length} dp数据长度
- * @return dp处理结果
- * -           0(ERROR): 失败
- * -           1(SUCCESS): 成功
- * @note   该函数用户不能修改
- */
-uint8_t dp_send_handle(uint8_t dpid, const uint8_t value[], uint16_t length, void *handle);
-#endif
-/**
- * @brief 初始化 运行时数据点数值表
- *
- * @details
- * - 全局变量  g_dm_dp_value
- * - g_dm_dp_value 初始化为与 g_dp_value 和 g_dp_mapping 中的数据一致。
- * - 会根据数据点的类型动态设置 g_dm_dp_value 的值和长度。
- *
- * @note 该函数需要在系统初始化时调用，以确保数据点的正确映射和初始化。
- */
-void init_g_dm_dp_value();
-
-/**
- * @brief dp数据上报处理函数  (处理所有 功能类型 数据点)
- * @details 一组单帧单dpid上报处理函数（发布数据到指定主题），处理来自设备mcu的hex数据（<状态上报> 0x07命令字）
- * @param[in] {dpid} dpid 序号
- * @param[in] {value} dp数据缓冲区地址
- * @param[in] {length} dp数据长度
- * @return dp处理结果
- * -           0(ERROR): 失败
- * -           1(SUCCESS): 成功
- * @note   该函数用户不能修改
- */
-uint8_t dp_send_common_handle(uint8_t dpid, const uint8_t value[], uint16_t length, void *handle);
-
-/**
- * @brief  获取所有dp命令总和
- * @param[in] Null
- * @return 下发命令总和
- * @note   该函数用户不能修改
- */
-uint8_t get_seq_type_mapping_total(void);
-
-/**
- * @brief  获取所有dp功能类型的总和
- * @param[in] Null
- * @return 功能类型的总和
- * @note   该函数用户不能修改
- */
-uint8_t get_dp_func_type_total(void);
 
 /**
  * @brief   获取 数据点映射表 的大小（dp命令总和）
@@ -650,16 +598,76 @@ const char *get_key_by_dpid(uint8_t dpid);
  */
 const code_dp_mapping_t *get_evt_dp_mapping_by_dpid(uint8_t dpid);
 
+
+
+/* ---------- 2 以上DP操作的相关函数 ---------- */
+/* ---------- 3 #J 以下为 ilpt2100 产品的所有DP点的处理函数 ---------- */
+
+#if SINGLE_DP_HANDLE_ENABLE
 /**
- * @brief  根据 dpid 查找其在运行时数据点数值表中的位置地址，用于获取其相关的所有数据
- * @param[in] {dpid} dpid序号
- * @param[in] {dm_dp_value} 运行时数据点数值表数组地址
- * @return 指向 dm_dp_value_t 结构体的指针，如果未找到则返回 NULL
+ * @brief  dp下发处理函数
+ * @param[in] {dpid} dpid 序号
+ * @param[in] {value} dp数据缓冲区地址
+ * @param[in] {length} dp数据长度
+ * @return dp处理结果
+ * -           0(ERROR): 失败
+ * -           1(SUCCESS): 成功
+ * @note   该函数用户不能修改
  */
-dm_dp_value_t *get_dm_dp_value_by_dpid(uint8_t dpid, dm_dp_value_t *dm_dp_value);
+uint8_t dp_send_handle(uint8_t dpid, const uint8_t value[], uint16_t length, void *handle);
+#endif
 
-/*------------------   2 以上DP操作的相关函数 -----------------------*/
+/**
+ * @brief dp数据上报处理函数  (处理所有 功能类型 数据点)
+ * @details 一组单帧单dpid上报处理函数（发布数据到指定主题），处理来自设备mcu的hex数据（<状态上报> 0x07命令字）
+ * @param[in] {dpid} dpid 序号
+ * @param[in] {value} dp数据缓冲区地址
+ * @param[in] {length} dp数据长度
+ * @return dp处理结果
+ * -           0(ERROR): 失败
+ * -           1(SUCCESS): 成功
+ * @note   该函数用户不能修改
+ */
+uint8_t dp_send_common_handle(uint8_t dpid, const uint8_t value[], uint16_t length, void *handle);
 
+/* ---------- 3 #J 以上为 ilpt2100 产品的所有DP点的处理函数 ---------- */
+/* ---------- 4 以下为 运行时数据点单元表 相关函数 ---------- */
+/**
+ * @brief 初始化 运行时数据点单元表
+ *
+ * @details
+ * - 全局变量  g_dp_entry
+ * - g_dp_entry初始化为与 g_dp_value 和 g_dp_mapping 中的数据一致。
+ * - 会根据数据点的类型动态设置 g_dp_entry 的值和长度。
+ *
+ * @note 该函数需要在系统初始化时调用，以确保数据点的正确映射和初始化。
+ */
+void init_g_dp_entry();
+
+/**
+ * @brief  根据 dpid 更新运行时数据点单元表中的值
+ * @param[in] {dp_unit} dp_unit_t 结构体指针，包含要更新的数据点信息
+ * @return 指向更新后的 dp_entry_t 结构体的指针，如果未找到对应的 dpid 则返回 NULL
+ */
+dp_entry_t *update_dp_entry_by_dpid(dp_entry_t *dp_entry);
+
+/**
+ * @brief  根据 dpid 查找其在运行时数据点单元表中的位置地址，用于获取其相关的所有数据
+ * @param[in] {dpid} dpid序号
+ * @param[in] {dp_entry} 运行时数据点单元表数组指针
+ * @param[in] {dp_entry_cnt} 运行时数据点单元表数组元素数量
+ * @return 指向 dp_entry_t 结构体的指针，如果未找到则返回 NULL
+ */
+dp_entry_t *get_dp_entry_by_dpid(uint8_t dpid, dp_entry_t *dp_entry, uint8_t dp_entry_cnt);
+
+/**
+ * @brief  初始化 运行时数据点单元表 互斥锁
+ * @param  Null
+ * @return 初始化结果
+ */
+utils_err_t init_g_dp_entry_mutex(void);
+
+/* ---------- 4 以上为 运行时数据点单元表 相关函数 ---------- */
 #ifdef SUPPORT_MCU_FIRM_UPDATE
 /**
  * @brief  升级包大小选择

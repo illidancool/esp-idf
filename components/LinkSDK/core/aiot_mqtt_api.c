@@ -563,7 +563,7 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
     char backup_ip[16] = {0};
     uint8_t *conn_pkt = NULL;
     uint8_t connack_fixed_header = 0;
-    uint8_t *connack_ptr = NULL;
+    uint8_t *connack_ptr = NULL; // 用于存放 CONNACK 报文的指针
     uint32_t conn_pkt_len = 0;
     char *secure_mode = (mqtt_handle->cred == NULL) ? ("3") : ("2");
     uint32_t remain_len = 0;
@@ -581,9 +581,20 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
         mqtt_handle->security_mode == NULL) {
         secure_mode = "3";
     }
+//    printf("%s[%d]: :secure_mode=%s   \n", __FILE_NAME__, __LINE__, secure_mode); //#j调试代码：打印“安全模式”
+
+//    printf("%s[%d]: clientid=%s, username=%s, password=%s\n", __FILE_NAME__, __LINE__,
+//           mqtt_handle->clientid ? mqtt_handle->clientid : "NULL",
+//           mqtt_handle->username ? mqtt_handle->username : "NULL",
+//           mqtt_handle->password ? mqtt_handle->password : "NULL"); //#j调试代码：打印“客户端ID”、“用户名”、“密码”
 
     if (mqtt_handle->username == NULL || mqtt_handle->password == NULL ||
         mqtt_handle->clientid == NULL) {
+//        printf("%s[%d]: product_key=%s, device_name=%s, device_secret=%s\n", __FILE_NAME__, __LINE__,
+//               mqtt_handle->product_key ? mqtt_handle->product_key : "NULL",
+//               mqtt_handle->device_name ? mqtt_handle->device_name : "NULL",
+//               mqtt_handle->device_secret ? mqtt_handle->device_secret : "NULL"); //#j调试代码：打印“产品密钥”、“设备名称”、“设备密钥”
+
         /* no valid username, password or clientid, check pk/dn/ds */
         if (mqtt_handle->product_key == NULL) {
             return STATE_USER_INPUT_MISSING_PRODUCT_KEY;
@@ -639,7 +650,10 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
         mqtt_handle->sysdep->core_sysdep_network_deinit(&mqtt_handle->network_handle);
         return _core_mqtt_sysdep_return(res, STATE_SYS_DEPEND_NWK_INVALID_OPTION);
     }
-
+//    printf("%s line %d : core_global_get_mqtt_backup_ip res=%ld  \n", __FILE_NAME__, __LINE__, res); //#j调试代码
+    if (mqtt_handle->cred == NULL) {
+//        printf("%s line %d : mqtt_handle->cred is NULL  \n", __FILE_NAME__, __LINE__); //#j调试代码
+    }
     if (mqtt_handle->cred != NULL) {
         if ((res = mqtt_handle->sysdep->core_sysdep_network_setopt(mqtt_handle->network_handle,
                                                                    CORE_SYSDEP_NETWORK_CRED,
@@ -654,6 +668,11 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
             res = core_auth_tls_psk(mqtt_handle->sysdep, &psk_id, psk, mqtt_handle->product_key,
                                     mqtt_handle->device_name,
                                     mqtt_handle->device_secret, CORE_MQTT_MODULE_NAME);
+
+//            printf("Debug: product_key=%s, device_name=%s, device_secret=%s\n",
+//                   mqtt_handle->product_key, mqtt_handle->device_name, mqtt_handle->device_secret); //#j调试代码
+
+//            printf("%s line %d : core_auth_tls_psk res=%ld  \n", __FILE_NAME__, __LINE__, res); //#j调试代码
             if (res < STATE_SUCCESS) {
                 return res;
             }
@@ -663,6 +682,8 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
             sysdep_psk.psk = psk;
             core_log1(mqtt_handle->sysdep, STATE_MQTT_LOG_TLS_PSK, "%s\r\n", sysdep_psk.psk_id);
             core_log1(mqtt_handle->sysdep, STATE_MQTT_LOG_TLS_PSK, "%s\r\n", sysdep_psk.psk);
+//            printf("%s line %d : psk_id=%s  \n", __FILE_NAME__, __LINE__, psk_id); //#j调试代码
+//            printf("%s line %d : psk=%s  \n", __FILE_NAME__, __LINE__, psk); //#j调试代码
             res = mqtt_handle->sysdep->core_sysdep_network_setopt(mqtt_handle->network_handle, CORE_SYSDEP_NETWORK_PSK,
                                                                   (void *) &sysdep_psk);
             mqtt_handle->sysdep->core_sysdep_free(psk_id);
@@ -704,6 +725,8 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
     }
     /* Get MQTT Connect Packet */
     res = _core_mqtt_conn_pkt(mqtt_handle, &conn_pkt, &conn_pkt_len);
+//    printf("%s line %d : _core_mqtt_conn_pkt res=%ld,  clientid=%s \n", __FILE_NAME__, __LINE__, res,
+//           mqtt_handle->clientid); //#j调试代码
     if (res < STATE_SUCCESS) {
         return res;
     }
@@ -766,6 +789,13 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
 
     /* Receive MQTT Connect ACK Variable Header */
     res = _core_mqtt_read(mqtt_handle, connack_ptr, remain_len, mqtt_handle->recv_timeout_ms);
+//    printf("%s line %d : _core_mqtt_read res=%ld  \n", __FILE_NAME__, __LINE__, res); //#j调试代码：返回值 res 为 2
+//打印接收到的connack_ptr内容
+//    printf("#j(718) connack_ptr have data: ");//#j调试代码
+//    for (uint32_t i = 0; i < remain_len; i++) {//#j调试代码
+//        printf("%02X ", connack_ptr[i]);//#j调试代码
+//    }//#j调试代码
+//    printf("\n");//#j调试代码
 
     if (res < STATE_SUCCESS) {
         if (res == STATE_SYS_DEPEND_NWK_READ_LESSDATA) {
@@ -778,6 +808,7 @@ static int32_t _core_mqtt_connect(core_mqtt_handle_t *mqtt_handle) {
     }
 
     res = _core_mqtt_connack_handle(mqtt_handle, connack_ptr, remain_len);
+//    printf("%s[%d]::_core_mqtt_connack_handle  res=%ld \n", __FILE_NAME__, __LINE__, res); //#j调试代码
     mqtt_handle->sysdep->core_sysdep_free(connack_ptr);
     if (res < STATE_SUCCESS) {
         mqtt_handle->sysdep->core_sysdep_network_deinit(&mqtt_handle->network_handle);
@@ -1389,7 +1420,7 @@ static void _core_mqtt_call_user_handler(core_mqtt_handle_t *mqtt_handle, core_m
 
     /* User Data Default Packet Handler */
     if (mqtt_handle->recv_handler && sub_found == 0) {
-        printf("%s line %d: no matched sub found, call default handler\r\n", __FILE_NAME__, __LINE__);//#j调试代码
+//        printf("%s line %d: no matched sub found, call default handler\r\n", __FILE_NAME__, __LINE__);//#j调试代码
         mqtt_handle->recv_handler((void *) mqtt_handle, &packet, mqtt_handle->userdata);
     }
 }
@@ -1457,7 +1488,7 @@ static int32_t _core_mqtt_pub_handler(core_mqtt_handle_t *mqtt_handle, uint8_t *
 
     /* Publish Ack For QOS1 */
     if (qos == CORE_MQTT_QOS1) {
-//        printf("%s line %d : puback packet_id: %d\n", __FILE__, __LINE__, packet_id);//#j调试代码
+//        printf("%s[%d]: puback packet_id: %d\n", __FILE__, __LINE__, packet_id);//#j调试代码
         _core_mqtt_puback_send(mqtt_handle, packet_id);
     }
 
@@ -2081,12 +2112,9 @@ int32_t aiot_mqtt_process(void *handle) {
         res = _core_mqtt_heartbeat(mqtt_handle);
         mqtt_handle->heartbeat_params.last_send_time = time_now;
         mqtt_handle->heartbeat_params.lost_times++;
-        printf("mqtt_handle->heartbeat_params.lost_times = %lu\n",
-               mqtt_handle->heartbeat_params.lost_times);//#j调试代码2020.12.15打印心跳丢失次数
+//        printf("%s[%d]: heartbeat sent, lost_times: %lu\n", __FILE_NAME__,
+//               __LINE__,mqtt_handle->heartbeat_params.lost_times);//#j调试代码：2020.12.15打印心跳丢失次数
     }
-
-    printf("mqtt_handle->heartbeat_params.lost_times = %lu\n",
-           mqtt_handle->heartbeat_params.lost_times);//#j调试代码2020.12.15打印心跳丢失次数
 
     /* mqtt QoS1 packet republish */
     _core_mqtt_repub(mqtt_handle);
@@ -2544,7 +2572,6 @@ int32_t aiot_mqtt_recv(void *handle) {
     /* 取剩余的字节 */
     /* 具体来说，这段代码会从网络连接中读取MQTT报文的剩余部分， 以便后续处理整个MQTT报文*/
     res = _core_mqtt_read_remainbytes(handle, mqtt_remainlen, &remain);
-
     if (res < STATE_SUCCESS) {
         mqtt_handle->sysdep->core_sysdep_mutex_unlock(mqtt_handle->recv_mutex);
         mqtt_handle->sysdep->core_sysdep_mutex_lock(mqtt_handle->send_mutex);
@@ -2578,7 +2605,7 @@ int32_t aiot_mqtt_recv(void *handle) {
     客户端发送 PINGREQ 报文以确认服务器仍然在线并保持连接，+
     服务器接收到 PINGREQ 报文后会回复一个 PINGRESP 报文，表示连接正常
 */
-//                printf("%s line %d : CORE_MQTT_PINGRESP_PKT_TYPE !!! , mqtt_pkt_type = %d \n", __FILE_NAME__, __LINE__,
+//                printf("%s[%d]: CORE_MQTT_PINGRESP_PKT_TYPE !!! , mqtt_pkt_type = %d \n", __FILE_NAME__, __LINE__,
 //                       mqtt_pkt_type); //#j调试代码
             // 处理 PINGRESP 报文，用于维持客户端与服务器之间的连接
             res = _core_mqtt_pingresp_handler(mqtt_handle, remain, mqtt_remainlen);
@@ -2586,7 +2613,7 @@ int32_t aiot_mqtt_recv(void *handle) {
             break;
             /* 发布报文类型 */
         case CORE_MQTT_PUBLISH_PKT_TYPE: { //表示 MQTT 协议中的 PUBLISH 报文类型。
-//                printf("%s line %d : CORE_MQTT_PUBLISH_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
+//                printf("%s[%d]: CORE_MQTT_PUBLISH_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
 //                       mqtt_pkt_type); //#j调试代码
             // #j 处理 PUBLISH 报文，用于接收服务器发布的消息并调用相应的处理函数
             res = _core_mqtt_pub_handler(handle, remain, mqtt_remainlen, ((mqtt_pkt_reserved >> 1) & 0x03));
@@ -2594,41 +2621,41 @@ int32_t aiot_mqtt_recv(void *handle) {
             break;
             /* 发布确认报文类型 */
         case CORE_MQTT_PUBACK_PKT_TYPE: { //表示 MQTT 协议中的 PUBACK 报文类型。
-            printf("%s line %d : CORE_MQTT_PUBACK_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
+            printf("%s[%d]: CORE_MQTT_PUBACK_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
                    mqtt_pkt_type);  //#j调试代码
             res = _core_mqtt_puback_handler(handle, remain, mqtt_remainlen);
         }
             break;
             /* 订阅确认报文类型 */
         case CORE_MQTT_SUBACK_PKT_TYPE: { //表示 MQTT 协议中的 SUBACK 报文类型。
-//                printf("%s line %d : CORE_MQTT_SUBACK_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
+//                printf("%s[%d]: CORE_MQTT_SUBACK_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
 //                       mqtt_pkt_type);  //#j调试代码
             _core_mqtt_subunsuback_handler(handle, remain, mqtt_remainlen, CORE_MQTT_SUBACK_PKT_TYPE);
         }
             break;
             /* 取消订阅确认报文类型 */
         case CORE_MQTT_UNSUBACK_PKT_TYPE: { //表示 MQTT 协议中的 UNSUBACK 报文类型。
-            printf("%s line %d : CORE_MQTT_UNSUBACK_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__,
-                   __LINE__,
-                   mqtt_pkt_type);  //#j调试代码
+//            printf("%s[%d]: CORE_MQTT_UNSUBACK_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__,
+//                   __LINE__,
+//                   mqtt_pkt_type);  //#j调试代码
             _core_mqtt_subunsuback_handler(handle, remain, mqtt_remainlen, CORE_MQTT_UNSUBACK_PKT_TYPE);
         }
             break;
         case CORE_MQTT_PUBREC_PKT_TYPE: // 表示 MQTT 协议中的 PUBREC 报文类型。PUBREC 报文是 QoS 2 消息流程中的第二步，
-//                printf("%s line %d : CORE_MQTT_PUBREC_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
+//                printf("%s[%d]: CORE_MQTT_PUBREC_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
 //                       mqtt_pkt_type);  //#j调试代码
             break;
         case CORE_MQTT_PUBREL_PKT_TYPE: // 表示 MQTT 协议中的 PUBREL 报文类型。PUBREL 报文是 QoS 2 消息流程中的第三步，用于确认接收到 PUBREC 报文。
-//                printf("%s line %d : CORE_MQTT_PUBREL_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
+//                printf("%s[%d]: CORE_MQTT_PUBREL_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
 //                       mqtt_pkt_type);  //#j调试代码
             break;
         case CORE_MQTT_PUBCOMP_PKT_TYPE: { //表示 MQTT 协议中的 PUBCOMP 报文类型。PUBCOMP 报文是 QoS 2 消息流程中的第四步，
-            printf("%s line %d : CORE_MQTT_PUBCOMP_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
-                   mqtt_pkt_type);  //#j调试代码
+//            printf("%s[%d]: CORE_MQTT_PUBCOMP_PKT_TYPE !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__, __LINE__,
+//                   mqtt_pkt_type);  //#j调试代码
         }
             break;
         default: {
-            printf("%s line %d : CORE_MQTT_PACKET_TYPE_UNKNOWN !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__,
+            printf("%s[%d]: CORE_MQTT_PACKET_TYPE_UNKNOWN !!! , mqtt_pkt_type = %d \r\n", __FILE_NAME__,
                    __LINE__,
                    mqtt_pkt_type);  //#j调试代码
             res = STATE_MQTT_PACKET_TYPE_UNKNOWN;
